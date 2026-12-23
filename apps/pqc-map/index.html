@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quantum readiness by country</title>
+    <meta name="description" content="Which countries’ websites, phones and computers are ready for quantum computers? Pick yours and see where it ranks." />
+    <meta property="og:title" content="Quantum readiness by country" />
+    <meta property="og:description" content="Which countries’ websites, phones and computers are ready for quantum computers? Pick yours and see where it ranks." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://gsuhwan34-beep.github.io/pqc-lab/pqc-map/" />
+    <meta property="og:image" content="https://gsuhwan34-beep.github.io/pqc-lab/pqc-map/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23171717'/%3E%3Ccircle cx='8' cy='8' r='3.5' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="head">
+        <h1 id="title"></h1>
+        <span class="pick" id="picker" hidden>
+          <select id="country"></select>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 6l3-3 3 3M5 10l3 3 3-3" /></svg>
+        </span>
+        <span class="pick lang">
+          <svg class="globe" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8" cy="8" r="6.2" /><path d="M1.8 8h12.4M8 1.8c2 1.8 2.8 3.900 2.800 6.200S10 12.400 8 14.200C6 12.400 5.200 10.300 5.200 8S6 3.600 8 1.800z" /></svg>
+          <select id="lang"></select>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 6l3-3 3 3M5 10l3 3 3-3" /></svg>
+        </span>
+      </header>
+      <p class="lede" id="lede"></p>
+
+      <p class="empty" id="empty" hidden></p>
+      <div id="body" hidden>
+        <div class="card">
+          <div class="stats" id="stats"></div>
+          <div class="body">
+            <div class="bar">
+              <div class="layers" id="layers" role="group"></div>
+              <div class="sharebox" id="share-box">
+                <button class="share" id="share" type="button" aria-expanded="false" aria-controls="menu">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="4" cy="8" r="2" /><circle cx="12" cy="3.5" r="2" /><circle cx="12" cy="12.5" r="2" /><path d="M5.800 7l4.400-2.500M5.800 9l4.400 2.500" /></svg>
+                  <span id="share-label"></span>
+                </button>
+                <div class="menu" id="menu" hidden>
+                  <a id="post" target="_blank" rel="noopener"></a>
+                  <button id="save" type="button"></button>
+                  <button id="link" type="button"></button>
+                </div>
+              </div>
+            </div>
+            <h2 class="caption" id="caption"></h2>
+            <details><summary><span id="question"></span></summary><dl id="definition"></dl></details>
+
+            <div class="mapbox">
+            <div class="frame" id="frame">
+              <svg id="map" viewBox="0 0 1000 440" aria-hidden="true"><g id="land"></g></svg>
+              <div class="pin" id="pin" hidden><span><i id="pin-name"></i><b id="pin-value"></b></span></div>
+              <div class="tip" id="tip" hidden></div>
+            </div>
+              <div class="zoom">
+                <button id="zoom-in" type="button"><svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg></button>
+                <button id="zoom-out" type="button"><svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10" /></svg></button>
+                <button id="zoom-reset" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2.500 6V2.500H6M10 2.500h3.500V6M13.500 10v3.500H10M6 13.500H2.500V10" /></svg></button>
+              </div>
+            </div>
+            <div class="key"><span id="ramp-lo"></span><i id="ramp"></i><span id="ramp-hi"></span><u></u><span id="no-data"></span><span class="hint" id="hint"></span></div>
+
+            <div class="lists">
+              <section><h3 id="h-top"></h3><ol id="top"></ol></section>
+              <section><h3 id="h-near"></h3><ol id="near"></ol></section>
+            </div>
+            <details class="all"><summary><span id="all-label"></span></summary>
+              <div class="scroll"><table><thead><tr id="all-head"></tr></thead><tbody id="all-body"></tbody></table></div>
+            </details>
+          </div>
+        </div>
+
+        <section class="card block">
+          <header class="blockhead">
+            <h2 id="compare-title"></h2>
+            <span class="pick small">
+              <select id="other"></select>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 6l3-3 3 3M5 10l3 3 3-3" /></svg>
+            </span>
+          </header>
+          <div class="legend"><span><i class="a"></i><b id="legend-a"></b></span><span><i class="b"></i><b id="legend-b"></b></span></div>
+          <div class="versus" id="versus"></div>
+        </section>
+
+        <div class="pair">
+          <section class="card block"><h2 id="ind-title"></h2><p class="note" id="ind-note"></p><div class="bars" id="industries"></div></section>
+          <section class="card block" id="sys-card"><h2 id="sys-title"></h2><p class="note" id="sys-note"></p><div class="bars" id="systems"></div></section>
+        </div>
+      </div>
+      <details class="devinfo"><summary><span id="q-device"></span></summary><dl id="def-device"></dl></details>
+      <p class="source" id="source"></p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

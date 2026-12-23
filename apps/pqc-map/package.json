@@ -1,0 +1,29 @@
+{
+  "name": "pqc-map",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "map": "node scripts/build-map.mjs",
+    "data": "node scripts/build-data.mjs",
+    "traffic": "node scripts/build-traffic.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.2.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.21",
+    "d3-geo": "^3.1.1",
+    "i18n-iso-countries": "^7.14.0",
+    "topojson-client": "^3.1.0",
+    "topojson-simplify": "^3.0.3",
+    "typescript": "^5.8.3",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7",
+    "world-atlas": "^2.0.2"
+  }
+}
