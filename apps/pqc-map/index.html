@@ -76,14 +76,20 @@
         </div>
 
         <section class="card block">
-          <header class="blockhead">
-            <h2 id="compare-title"></h2>
-            <span class="pick small">
+          <h2 id="compare-title"></h2>
+          <div class="rivals">
+            <span class="pick small side-a">
+              <i class="a"></i>
+              <select id="one"></select>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 6l3-3 3 3M5 10l3 3 3-3" /></svg>
+            </span>
+            <span class="vs" aria-hidden="true">vs</span>
+            <span class="pick small side-b">
+              <i class="b"></i>
               <select id="other"></select>
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 6l3-3 3 3M5 10l3 3 3-3" /></svg>
             </span>
-          </header>
-          <div class="legend"><span><i class="a"></i><b id="legend-a"></b></span><span><i class="b"></i><b id="legend-b"></b></span></div>
+          </div>
           <div class="versus" id="versus"></div>
         </section>
 

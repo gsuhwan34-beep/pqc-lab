@@ -119,9 +119,10 @@ function renderCompare() {
   const t = COPY[lang];
   $('compare-title').textContent = t.compare;
   $('other').setAttribute('aria-label', t.compareWith);
-  options('other', other, codes.filter(c => c !== cc).map(c => [c, name(c)]));
-  $('legend-a').textContent = name(cc);
-  $('legend-b').textContent = name(other);
+  $('one').setAttribute('aria-label', t.country);
+  const list = codes.map(c => [c, name(c)] as [string, string]);
+  options('one', cc, list);
+  options('other', other, list);
   $('versus').replaceChildren(...LAYERS.filter(id => layers[id]).map(id => {
     const side = (code: string, cls: string) => {
       const e = layers[id]!.byCode.get(code);
@@ -274,7 +275,12 @@ async function saveImage() {
 
 function wire() {
   $<HTMLSelectElement>('country').onchange = e => choose((e.target as HTMLSelectElement).value);
-  $<HTMLSelectElement>('other').onchange = e => { other = (e.target as HTMLSelectElement).value; renderCompare(); };
+  $<HTMLSelectElement>('one').onchange = e => choose((e.target as HTMLSelectElement).value);
+  $<HTMLSelectElement>('other').onchange = e => {
+    const next = (e.target as HTMLSelectElement).value;
+    if (next === cc) { const was = cc; choose(other); other = was; } else other = next; // picking the same country swaps the two
+    renderCompare();
+  };
   $<HTMLSelectElement>('lang').onchange = e => {
     lang = (e.target as HTMLSelectElement).value as Lang;
     try { localStorage.setItem(LANG_KEY, lang); } catch { /* private window */ }
