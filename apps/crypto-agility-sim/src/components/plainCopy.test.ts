@@ -14,10 +14,10 @@ describe('화면 문구가 엔진 데이터와 일치하는지', () => {
   it('단계별 결론', () => {
     const lead = (phase: Phase, arch: 'simple' | 'agile') => conclude(snapshots[phase], arch).lead;
     expect(PHASES.map((phase) => lead(phase, 'simple'))).toEqual([
-      '아직 할 일 없음', '서비스 4곳 수정', '서비스 2곳 수정', '서비스 4곳 수정',
+      '사전 정비 없음', '서비스 4곳 수정', '서비스 2곳 수정', '서비스 4곳 수정',
     ]);
     expect(PHASES.map((phase) => lead(phase, 'agile'))).toEqual([
-      '서비스 4곳 미리 수정', '서비스 0곳 수정', '서비스 0곳 수정', '서비스 0곳 수정',
+      '최초 1회 서비스 4곳 정비', '서비스 0곳 수정', '서비스 0곳 수정', '서비스 0곳 수정',
     ]);
     expect(conclude(snapshots[1], 'agile').centralFiles).toEqual(['crypto/tls.conf', 'crypto/policy.yaml']);
     expect(conclude(snapshots[3], 'agile').centralFiles).toEqual(['crypto/policy.yaml']);

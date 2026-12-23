@@ -47,7 +47,7 @@ export default function App() {
 
   if (screen === 'cover') {
     return (
-      <CoverScreen onStart={() => followStory(0)} onSummary={() => openFromTop(SUMMARY_STAGE)} />
+      <CoverScreen onStart={() => followStory(1)} onSummary={() => openFromTop(SUMMARY_STAGE)} />
     );
   }
 

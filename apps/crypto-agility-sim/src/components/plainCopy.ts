@@ -26,12 +26,12 @@ export interface PhaseCopy {
 
 export const PHASE_COPY: Record<Phase, PhaseCopy> = {
   0: {
-    step: '준비',
-    tab: '준비',
-    event: '다음 교체를 미리 준비할까?',
-    what: '어질리티 전환에 처음 한 번 드는 일',
-    title: '미리 드는 준비 비용',
-    next: '다음: NIST 전환',
+    step: '초기 준비',
+    tab: '초기 준비',
+    event: '대신 처음 한 번은 준비가 필요합니다',
+    what: '어질리티 전환을 도입할 때 최초 1회 필요한 구조 정비',
+    title: '초기 구조 준비',
+    next: '다음: 요약',
   },
   1: {
     step: 'NIST',
@@ -55,7 +55,7 @@ export const PHASE_COPY: Record<Phase, PhaseCopy> = {
     event: '급히 또 바꿔야 한다면?',
     what: 'ML-DSA-65 구현 결함으로 서명 교체',
     title: '긴급 알고리즘 교체',
-    next: '다음: 요약',
+    next: '다음: 초기 준비 비용',
   },
 };
 
@@ -136,8 +136,8 @@ export function conclude(snapshot: PhaseSnapshot, arch: Arch): Conclusion {
   ];
   if (snapshot.phase === 0) {
     return arch === 'agile'
-      ? { edited, centralFiles, lead: `서비스 ${edited.length}곳 미리 수정`, tail: '중앙 정책 신설' }
-      : { edited, centralFiles, lead: '아직 할 일 없음' };
+      ? { edited, centralFiles, lead: `최초 1회 서비스 ${edited.length}곳 정비`, tail: '중앙 정책 신설' }
+      : { edited, centralFiles, lead: '사전 정비 없음' };
   }
   return {
     edited,

@@ -2,7 +2,7 @@ import { FileText } from 'lucide-react';
 import type { Arch, Evidence, PhaseMeta, PhaseSnapshot } from '../types/simulator';
 import { EvidencePopover } from './EvidencePopover';
 import { PHASE_COPY, conclude } from './plainCopy';
-import { ARCH, ARCHS, PHASES, SUMMARY_STAGE, cx, type Stage } from './theme';
+import { ARCH, ARCHS, SUMMARY_STAGE, cx, type Stage } from './theme';
 
 interface TopBarProps {
   stage: Stage;
@@ -13,8 +13,10 @@ interface TopBarProps {
   note?: string;
 }
 
+const STORY_PHASES = [1, 2, 3, 0] as const;
+
 const STEPS: { stage: Stage; label: string }[] = [
-  ...PHASES.map((phase) => ({ stage: phase as Stage, label: PHASE_COPY[phase].step })),
+  ...STORY_PHASES.map((phase) => ({ stage: phase as Stage, label: PHASE_COPY[phase].step })),
   { stage: SUMMARY_STAGE, label: '요약' },
 ];
 
