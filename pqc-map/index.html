@@ -12,8 +12,8 @@
     <meta property="og:image" content="https://gsuhwan34-beep.github.io/pqc-lab/pqc-map/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23171717'/%3E%3Ccircle cx='8' cy='8' r='3.5' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E" />
-    <script type="module" crossorigin src="./assets/index-_U8f6xGC.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-D2XIbBwv.css">
+    <script type="module" crossorigin src="./assets/index-BEFUdCty.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-l2JaoskG.css">
   </head>
   <body>
     <main class="app">
@@ -78,14 +78,20 @@
         </div>
 
         <section class="card block">
-          <header class="blockhead">
-            <h2 id="compare-title"></h2>
-            <span class="pick small">
+          <h2 id="compare-title"></h2>
+          <div class="rivals">
+            <span class="pick small side-a">
+              <i class="a"></i>
+              <select id="one"></select>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 6l3-3 3 3M5 10l3 3 3-3" /></svg>
+            </span>
+            <span class="vs" aria-hidden="true">vs</span>
+            <span class="pick small side-b">
+              <i class="b"></i>
               <select id="other"></select>
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 6l3-3 3 3M5 10l3 3 3-3" /></svg>
             </span>
-          </header>
-          <div class="legend"><span><i class="a"></i><b id="legend-a"></b></span><span><i class="b"></i><b id="legend-b"></b></span></div>
+          </div>
           <div class="versus" id="versus"></div>
         </section>
 
