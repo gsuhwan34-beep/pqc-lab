@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quantum readiness by country</title>
+    <meta name="description" content="Which countries’ websites are ready for quantum computers? Pick yours and see where it ranks." />
+    <meta property="og:title" content="Quantum readiness by country" />
+    <meta property="og:description" content="Which countries’ websites are ready for quantum computers? Pick yours and see where it ranks." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://gsuhwan34-beep.github.io/pqc-hooking-lab/pqc-map/" />
+    <meta property="og:image" content="https://gsuhwan34-beep.github.io/pqc-hooking-lab/pqc-map/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23171717'/%3E%3Ccircle cx='8' cy='8' r='3.5' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E" />
+    <script type="module" crossorigin src="./assets/index-BEXF7LKG.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-hfIS9UzQ.css">
+  </head>
+  <body>
+    <main class="app">
+      <header class="head">
+        <h1 id="title"></h1>
+        <span class="pick" id="picker" hidden>
+          <select id="country"></select>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 6l3-3 3 3M5 10l3 3 3-3" /></svg>
+        </span>
+        <button class="lang" id="lang" type="button"></button>
+      </header>
+      <p class="lede" id="lede"></p>
+
+      <div class="card">
+        <div class="stats">
+          <section class="stat">
+            <h2 id="sites-label"></h2>
+            <p class="value"><b id="rank"></b><span id="rank-note"></span></p>
+          </section>
+          <section class="stat" id="device" aria-live="polite">
+            <h2 id="device-label"></h2>
+            <p class="value"><b id="device-state"></b><span id="device-note"></span></p>
+          </section>
+        </div>
+
+        <p class="empty" id="empty" hidden></p>
+        <div class="body" id="body" hidden>
+          <div class="cap">
+            <h2 id="caption"></h2>
+            <div class="sharebox" id="share-box">
+              <button class="share" id="share" type="button" aria-expanded="false" aria-controls="menu">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="4" cy="8" r="2" /><circle cx="12" cy="3.5" r="2" /><circle cx="12" cy="12.5" r="2" /><path d="M5.8 7l4.4-2.5M5.8 9l4.4 2.5" /></svg>
+                <span id="share-label"></span>
+              </button>
+              <div class="menu" id="menu" hidden>
+                <a id="post" target="_blank" rel="noopener"></a>
+                <button id="save" type="button"></button>
+                <button id="link" type="button"></button>
+              </div>
+            </div>
+          </div>
+          <details><summary><span id="q-sites"></span></summary><dl id="def-sites"></dl></details>
+
+          <div class="frame" id="frame">
+            <svg id="map" viewBox="0 0 1000 440" aria-hidden="true"></svg>
+            <div class="pin" id="pin" hidden><span><i id="pin-name"></i><b id="pin-value"></b></span></div>
+            <div class="tip" id="tip" hidden></div>
+          </div>
+          <div class="key"><span id="ramp-lo"></span><i id="ramp"></i><span id="ramp-hi"></span><u></u><span id="no-data"></span></div>
+
+          <div class="lists">
+            <section><h3 id="h-top"></h3><ol id="top"></ol></section>
+            <section><h3 id="h-near"></h3><ol id="near"></ol></section>
+          </div>
+          <details class="all"><summary><span id="all-label"></span></summary>
+            <div class="scroll"><table><thead><tr id="all-head"></tr></thead><tbody id="all-body"></tbody></table></div>
+          </details>
+        </div>
+      </div>
+      <details class="devinfo"><summary><span id="q-device"></span></summary><dl id="def-device"></dl></details>
+      <p class="source" id="source"></p>
+    </main>
+  </body>
+</html>
