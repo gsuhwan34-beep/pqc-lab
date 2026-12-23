@@ -1,11 +1,12 @@
-# PQC Hooking Lab
+# PQC Lab
 
 양자내성암호(PQC) 전환 컨설팅을 위한 인터랙티브 프로토타입 및 도구 모음입니다.
 
 ## 라이브 데모
-- **App #1 — 암호 전환 시뮬레이터 (① 초기 준비 내 도장 비유 창 포함)**: https://gsuhwan34-beep.github.io/pqc-hooking-lab/
-- **비유 자료 — 크립토 어질리티, 도장에 비유하면 (단독 보기)**: https://gsuhwan34-beep.github.io/pqc-hooking-lab/stamp-swap/
-- **App #4 — TEE 기반 소스코드 PQC 진단 도구 (검토 후 보류 판정 메모)**: https://gsuhwan34-beep.github.io/pqc-hooking-lab/tee-pqc-review/
+- **App #1 — 암호 전환 시뮬레이터 (① 초기 준비 내 도장 비유 창 포함)**: https://gsuhwan34-beep.github.io/pqc-lab/
+- **비유 자료 — 크립토 어질리티, 도장에 비유하면 (단독 보기)**: https://gsuhwan34-beep.github.io/pqc-lab/stamp-swap/
+- **App #3 — 글로벌·국내 PQC TLS 전환 현황 지도**: https://gsuhwan34-beep.github.io/pqc-lab/pqc-map/
+- **App #4 — TEE 기반 소스코드 PQC 진단 도구 (검토 후 보류 판정 메모)**: https://gsuhwan34-beep.github.io/pqc-lab/tee-pqc-review/
 
 ## 앱 목록
 

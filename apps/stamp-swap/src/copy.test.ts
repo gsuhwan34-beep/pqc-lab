@@ -54,9 +54,9 @@ describe('문구', () => {
 
 describe('앱 #1 링크', () => {
   it('배포 주소에서는 한 단계 위로 간다', () => {
-    expect(simulatorHref('/pqc-hooking-lab/stamp-swap/')).toBe('../');
-    expect(simulatorHref('/pqc-hooking-lab/stamp-swap/index.html')).toBe('../');
-    const page = 'https://gsuhwan34-beep.github.io/pqc-hooking-lab/stamp-swap/';
+    expect(simulatorHref('/pqc-lab/stamp-swap/')).toBe('../');
+    expect(simulatorHref('/pqc-lab/stamp-swap/index.html')).toBe('../');
+    const page = 'https://gsuhwan34-beep.github.io/pqc-lab/stamp-swap/';
     expect(new URL(simulatorHref(new URL(page).pathname), page).href).toBe(SIMULATOR_URL);
   });
 

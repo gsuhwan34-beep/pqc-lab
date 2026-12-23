@@ -3,7 +3,7 @@
  * 개발 서버나 다른 곳에서 열면 위쪽에 앱 #1이 없으므로 공개 주소로 보낸다.
  */
 
-export const SIMULATOR_URL = 'https://gsuhwan34-beep.github.io/pqc-hooking-lab/';
+export const SIMULATOR_URL = 'https://gsuhwan34-beep.github.io/pqc-lab/';
 
 export function simulatorHref(pathname: string): string {
   return /\/stamp-swap\/(?:index\.html)?$/u.test(pathname) ? '../' : SIMULATOR_URL;
