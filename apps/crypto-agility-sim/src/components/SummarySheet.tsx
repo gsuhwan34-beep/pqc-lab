@@ -11,8 +11,7 @@ import type {
 } from '../types/simulator';
 import { EVIDENCE_GROUPS, EvidenceSource } from './EvidencePopover';
 import { PHASE_COPY, conclude } from './plainCopy';
-import { ARCH, ARCHS, FOUNDATION, FRICTIONS, NODE, PHASES, cx } from './theme';
-import { ArchSwatch } from './ui';
+import { ARCH, ARCHS, ARCH_FILL, FOUNDATION, FRICTIONS, NODE, PHASES, cx } from './theme';
 
 interface SummarySheetProps {
   snapshots: PhaseSnapshot[];
@@ -36,9 +35,9 @@ export function SummarySheet({ snapshots, phases, nodes, evidence }: SummaryShee
             암호를 바꾸려면 무엇이 준비돼 있어야 하나
           </h1>
           <p className="mt-1 max-w-[62ch] text-sm text-soft print:mt-0.5 print:max-w-none print:text-[10px]">
-            크립토 어질리티로 전환해 두면 이후 암호가 세 번 바뀌어도 서비스를 고치지 않고 중앙 정책만
+            크립토 어질리티 기반으로 전환해 두면 이후 암호가 세 번 바뀌어도 서비스를 고치지 않고 중앙 정책만
             바꿉니다. 대신 준비 단계에서 서비스 {conclude(snapshots[0], 'agile').edited.length}곳을
-            먼저 고쳐야 합니다. ({today})
+            먼저 고쳐야 합니다. <span className="whitespace-nowrap">({today})</span>
           </p>
         </div>
         <button
@@ -68,19 +67,17 @@ export function SummarySheet({ snapshots, phases, nodes, evidence }: SummaryShee
                 <th
                   key={arch}
                   scope="col"
-                  className={cx(
-                    CELL,
-                    'align-top text-13 font-bold print:text-[10.5px]',
-                    arch === 'simple'
-                      ? 'bg-simple-wash text-simple-ink'
-                      : 'bg-agile-wash text-agile-ink',
-                  )}
+                  className={cx(CELL, ARCH_FILL[arch], 'align-top font-normal text-white')}
                 >
-                  <span className="flex items-center gap-2">
-                    <ArchSwatch arch={arch} />
-                    {ARCH[arch].label}
+                  <span className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="text-lg leading-6 font-bold tracking-tight print:text-[12px] print:leading-4">
+                      {ARCH[arch].label}
+                    </span>
+                    <span lang="en" className="text-xs font-semibold text-white/80 print:text-[9px]">
+                      {ARCH[arch].en}
+                    </span>
                   </span>
-                  <span className="mt-0.5 block text-xs leading-[18px] font-normal print:mt-0 print:text-[9px] print:leading-[1.4]">
+                  <span className="mt-0.5 block text-xs leading-[18px] text-white/90 print:mt-0 print:text-[9px] print:leading-[1.4]">
                     {ARCH[arch].gist}
                   </span>
                 </th>

@@ -1,8 +1,8 @@
 import { FileText } from 'lucide-react';
-import type { Arch, Evidence, PhaseMeta, PhaseSnapshot } from '../types/simulator';
+import type { Evidence } from '../types/simulator';
 import { EvidencePopover } from './EvidencePopover';
-import { PHASE_COPY, conclude } from './plainCopy';
-import { ARCH, ARCHS, SUMMARY_STAGE, cx, type Stage } from './theme';
+import { PHASE_COPY } from './plainCopy';
+import { SUMMARY_STAGE, cx, type Stage } from './theme';
 
 interface TopBarProps {
   stage: Stage;
@@ -20,21 +20,22 @@ const STEPS: { stage: Stage; label: string }[] = [
   { stage: SUMMARY_STAGE, label: '요약' },
 ];
 
+/** 흰 바탕에 길 안내만 둔다. 진한 면은 아래 두 비교 머리글에만 쓴다. */
 export function TopBar({ stage, visited, onSelect, onHome, evidence, note }: TopBarProps) {
   return (
-    <header className="no-print on-navy sticky top-0 z-40 bg-navy text-white">
-      <div className="mx-auto grid max-w-[1480px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 sm:px-6 lg:h-14 short:h-12 lg:grid-cols-[320px_minmax(0,1fr)_auto]">
+    <header className="no-print sticky top-0 z-40 h-(--bar) border-b border-edge bg-surface text-ink">
+      <div className="mx-auto grid h-full max-w-[1480px] grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-4 px-4 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_auto] xl:grid-cols-[320px_minmax(0,1fr)_auto]">
         <h1 className="min-w-0 text-base font-bold tracking-tight lg:text-lg">
           <button
             type="button"
             onClick={onHome}
             title="표지로 돌아가기"
-            className="-ml-2 block max-w-full truncate rounded-lg px-2 py-2 transition-colors hover:bg-navy-raised lg:py-1.5"
+            className="-ml-2 block max-w-full truncate rounded-lg px-2 py-1.5 transition-colors hover:bg-canvas lg:max-w-none"
           >
             암호 전환 시뮬레이터
           </button>
         </h1>
-        <nav aria-label="전환 단계" className="order-last col-span-2 pb-2 lg:order-none lg:col-span-1 lg:pb-0">
+        <nav aria-label="전환 단계" className="order-last col-span-2 lg:order-none lg:col-span-1">
           <ol className="grid grid-cols-5 lg:flex lg:items-center">
             {STEPS.map((step, index) => (
               <Step
@@ -81,7 +82,7 @@ function Step({
           aria-hidden
           className={cx(
             'absolute top-[13px] right-[calc(50%+17px)] left-[calc(-50%+17px)] h-0.5 rounded-full lg:static lg:w-4 xl:w-8',
-            reached ? 'bg-navy-soft' : 'bg-navy-line',
+            reached ? 'bg-ink' : 'bg-line',
           )}
         />
       )}
@@ -90,20 +91,20 @@ function Step({
         aria-current={active ? 'step' : undefined}
         onClick={() => onSelect(stage)}
         className={cx(
-          'flex flex-col items-center gap-0.5 rounded-lg px-1 py-0.5 text-xs whitespace-nowrap transition-colors lg:mx-1 lg:h-9 lg:flex-row lg:gap-2 lg:rounded-full lg:py-0 lg:pr-3.5 lg:pl-1.5 lg:text-sm short:h-8',
+          'flex flex-col items-center gap-0.5 rounded-lg px-1 py-0.5 text-xs whitespace-nowrap transition-colors hover:text-ink lg:mx-1 lg:h-9 lg:flex-row lg:gap-2 lg:rounded-full lg:py-0 lg:pr-3.5 lg:pl-1.5 lg:text-sm short:h-8',
           active
-            ? 'font-bold text-white lg:bg-white lg:text-navy'
-            : cx('font-medium hover:text-white lg:hover:bg-navy-raised', visited ? 'text-white' : 'text-navy-soft'),
+            ? 'font-bold text-ink lg:bg-canvas'
+            : cx('font-medium lg:hover:bg-canvas', visited ? 'text-soft' : 'text-muted'),
         )}
       >
         <span
           className={cx(
             'tnum grid size-6 shrink-0 place-items-center rounded-full border text-xs font-bold',
             active
-              ? 'border-white bg-white text-navy lg:border-navy lg:bg-navy lg:text-white'
+              ? 'border-ink bg-ink text-white'
               : visited
-                ? 'border-navy-soft/60 bg-navy-soft/30 text-white'
-                : 'border-navy-soft/50 text-navy-soft',
+                ? 'border-ink bg-surface text-ink'
+                : 'border-edge bg-surface text-muted',
           )}
         >
           {stage === SUMMARY_STAGE ? <FileText aria-hidden className="size-3" strokeWidth={2.5} /> : number}
@@ -112,61 +113,5 @@ function Step({
         {visited && !active && <span className="sr-only"> (본 단계)</span>}
       </button>
     </li>
-  );
-}
-
-/** 이 단계의 사건과 결론. 두 결론은 바로 아래 두 비교 칸과 같은 세로줄에 놓인다. */
-export function ConclusionStrip({ meta, snapshot }: { meta: PhaseMeta; snapshot: PhaseSnapshot }) {
-  const copy = PHASE_COPY[meta.phase];
-  return (
-    <section aria-label="이 단계의 결론" className="bg-navy text-white">
-      <div className="mx-auto grid max-w-[1480px] grid-cols-2 gap-x-4 gap-y-3 px-4 pt-2 pb-4 sm:px-6 lg:grid-cols-[320px_minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:border-t lg:border-navy-line lg:py-3 short:py-2">
-        <div className="col-span-2 lg:col-span-1">
-          <h2 className="flex items-center gap-2 text-lg leading-7 font-bold tracking-tight">
-            {copy.event}
-            {meta.isAssumption && (
-              <span className="rounded border border-dashed border-navy-soft/70 px-1.5 text-2xs leading-[18px] font-medium tracking-normal whitespace-nowrap text-navy-soft">
-                {meta.assumptionBadge ?? '가정 시나리오'}
-              </span>
-            )}
-          </h2>
-          <p className="text-13 text-navy-soft">{copy.what}</p>
-        </div>
-        {ARCHS.map((arch) => (
-          <ConclusionCell key={arch} arch={arch} snapshot={snapshot} />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function ConclusionCell({ arch, snapshot }: { arch: Arch; snapshot: PhaseSnapshot }) {
-  const { lead, tail, edited } = conclude(snapshot, arch);
-  return (
-    <div
-      className={cx(
-        'min-w-0 lg:pl-4',
-        edited.length > 0 ? '[--count:#ffb877]' : '[--count:#a9cdfb]',
-      )}
-    >
-      <p className="text-13 font-semibold text-navy-soft">{ARCH[arch].short}</p>
-      <p className="flex flex-wrap items-baseline gap-x-2.5 text-lg leading-7 font-bold tracking-tight sm:text-[22px] sm:leading-8">
-        <span>
-          {lead.split(/(\d+곳)/u).map((part, index) =>
-            /^\d+곳$/u.test(part) ? (
-              <span key={index} className="tnum text-(--count)">
-                {part}
-              </span>
-            ) : (
-              part
-            ),
-          )}
-        </span>
-        {tail && <span className="text-13 leading-5 font-medium text-navy-soft sm:text-sm">{tail}</span>}
-        {snapshot.phase >= 1 && (
-          <span className="text-xs leading-5 font-normal text-navy-soft/80">· 장비·앱 준비는 별도</span>
-        )}
-      </p>
-    </div>
   );
 }

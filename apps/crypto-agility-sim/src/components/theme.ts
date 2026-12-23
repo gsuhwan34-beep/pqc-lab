@@ -21,17 +21,23 @@ export function cx(...parts: Array<string | false | null | undefined>): string {
 }
 
 /** 두 칸은 같은 축(전환 접근 방식)의 두 갈래다. 호출 분리·가변 크기는 오른쪽 방식을 이루는 기법일 뿐이다. */
-export const ARCH: Record<Arch, { label: string; short: string; gist: string }> = {
+export const ARCH: Record<Arch, { label: string; en: string; gist: string }> = {
   simple: {
     label: '일회성 교체',
-    short: '일회성 교체',
-    gist: '알고리즘만 코드에서 직접 갈아끼우는 방식',
+    en: 'Rip-and-Replace',
+    gist: '바뀔 때마다 서비스를 직접 고침',
   },
   agile: {
-    label: '크립토 어질리티 전환',
-    short: '어질리티 전환',
-    gist: '앞으로도 바뀔 것을 전제로 호출 분리·가변 크기 등 교체 가능한 구조로 전환',
+    label: '크립토 어질리티 기반 전환',
+    en: 'Crypto-Agile',
+    gist: '바꾸기 쉬운 구조를 미리 마련',
   },
+};
+
+/** 두 방식의 고유색. 표지·장면·비교·요약에서 언제나 같은 면 색을 쓴다. */
+export const ARCH_FILL: Record<Arch, string> = {
+  simple: 'bg-simple-solid',
+  agile: 'bg-agile',
 };
 
 export const NODE: Record<NodeId, { short: string; icon: LucideIcon }> = {

@@ -1,5 +1,5 @@
-import { ArrowRight } from 'lucide-react';
 import { CoverVisual } from './CoverVisual';
+import { StageButton } from './ui';
 
 interface CoverScreenProps {
   onStart: () => void;
@@ -22,18 +22,7 @@ export function CoverScreen({ onStart, onSummary }: CoverScreenProps) {
           <CoverVisual />
         </div>
         <div className="flex flex-col items-center gap-3">
-          <button
-            type="button"
-            onClick={onStart}
-            className="group inline-flex h-13 items-center gap-2 rounded-xl bg-white px-8 text-lg font-bold text-navy transition-colors hover:bg-agile-wash"
-          >
-            상황 시작
-            <ArrowRight
-              aria-hidden
-              className="size-5 transition-transform group-hover:translate-x-0.5"
-              strokeWidth={2.5}
-            />
-          </button>
+          <StageButton onClick={onStart}>상황 시작</StageButton>
           <button
             type="button"
             onClick={onSummary}

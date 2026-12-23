@@ -1,17 +1,14 @@
 import { ArrowRight, SlidersHorizontal } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { AgilityPillar, Arch } from '../types/simulator';
-import { ARCH, ARCHS, FRICTIONS, cx, type Friction } from './theme';
+import { ARCHS, ARCH_FILL, FRICTIONS, cx, type Friction } from './theme';
+import { ArchTitle } from './ui';
 
 /*
  * 표지 핵심 비교 그림. 가운데 4개 설명 줄을 없애고
  * 두 전환 방식의 차이를 직접 보여주는 핵심 2개 시각 카드만 깔끔하게 대조한다.
  */
 
-const PANEL: Record<Arch, string> = {
-  simple: 'bg-[#46556c]',
-  agile: 'bg-agile',
-};
 
 const HANDS_ON = FRICTIONS.filter((friction) => friction.handsOn);
 
@@ -21,18 +18,15 @@ export function CoverVisual() {
       {ARCHS.map((arch) => (
         <section
           key={arch}
-          className={cx(PANEL[arch], 'flex flex-col gap-3 rounded-2xl p-5 sm:p-6')}
+          className={cx(
+            ARCH_FILL[arch],
+            'flex flex-col gap-4 rounded-2xl p-5 sm:p-6',
+            // 짙은 배경 위에서 숯색 판의 가장자리가 묻히지 않게 한다.
+            arch === 'simple' && 'ring-1 ring-white/25',
+          )}
         >
-          <header>
-            <h2 className="text-lg font-bold tracking-tight text-white sm:text-[22px] sm:leading-8">
-              {ARCH[arch].label}
-            </h2>
-            <p className="mt-1 text-13 leading-5 text-white/90 sm:text-sm">
-              {ARCH[arch].gist}
-            </p>
-          </header>
-
-          <ul className="mt-1 space-y-2.5">
+          <ArchTitle arch={arch} as="h2" />
+          <ul className="space-y-2.5">
             {HANDS_ON.map((friction) => (
               <li key={friction.id}>
                 <Answer friction={friction} arch={arch} />

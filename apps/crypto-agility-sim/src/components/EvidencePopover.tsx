@@ -39,7 +39,7 @@ export function EvidencePopover({ evidence, note }: { evidence: Evidence[]; note
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-13 font-medium whitespace-nowrap text-navy-soft transition-colors hover:bg-navy-raised hover:text-white aria-expanded:bg-navy-raised aria-expanded:text-white"
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-13 font-medium whitespace-nowrap text-soft transition-colors hover:bg-canvas hover:text-ink aria-expanded:bg-canvas aria-expanded:text-ink"
       >
         <BookOpenCheck aria-hidden className="size-4" />
         근거 출처

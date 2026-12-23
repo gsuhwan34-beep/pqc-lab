@@ -2,7 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { simulatorEngine } from '../engine';
 import type { NodeId, Phase } from '../types/simulator';
 import { changedLineCount } from './diff';
-import { codeBlocks, conclude, isSharedNode, placeOf, reasonOf, statusOf } from './plainCopy';
+import {
+  REWIND_COPY,
+  SCENE_COPY,
+  codeBlocks,
+  conclude,
+  isAssumed,
+  isSharedNode,
+  outcomeOf,
+  placeOf,
+  reasonOf,
+  statusOf,
+} from './plainCopy';
+import { ARCH } from './theme';
 
 const PHASES: Phase[] = [0, 1, 2, 3];
 const snapshots = PHASES.map((phase) => simulatorEngine.getSnapshot(phase));
@@ -21,6 +33,54 @@ describe('화면 문구가 엔진 데이터와 일치하는지', () => {
     ]);
     expect(conclude(snapshots[1], 'agile').centralFiles).toEqual(['crypto/tls.conf', 'crypto/policy.yaml']);
     expect(conclude(snapshots[3], 'agile').centralFiles).toEqual(['crypto/policy.yaml']);
+  });
+
+  it('비교 머리글의 큰 숫자와 덧붙이는 말', () => {
+    const head = (phase: Phase, arch: 'simple' | 'agile') => {
+      const { count, verb, notes } = outcomeOf(snapshots[phase], arch);
+      return [`${count}곳 ${verb}`, ...notes];
+    };
+    expect(PHASES.map((phase) => head(phase, 'simple'))).toEqual([
+      ['0곳 정비', '준비 없이 시작'],
+      ['4곳 수정', '장비·앱 준비는 별도'],
+      ['2곳 수정', '장비·앱 준비는 별도'],
+      ['4곳 수정', '장비·앱 준비는 별도'],
+    ]);
+    expect(PHASES.map((phase) => head(phase, 'agile'))).toEqual([
+      ['4곳 정비', '최초 1회', '중앙 정책 신설'],
+      ['0곳 수정', '중앙 정책 파일 2개 변경', '장비·앱 준비는 별도'],
+      ['0곳 수정', '중앙 정책 파일 1개 변경', '장비·앱 준비는 별도'],
+      ['0곳 수정', '중앙 정책 파일 1개 변경', '장비·앱 준비는 별도'],
+    ]);
+  });
+
+  it('장면에 나오는 암호 이름과 가정 표시가 엔진과 같다', () => {
+    const algorithms = (phase: Phase) => snapshots[phase].nodes.auth.simple.algorithms.join(' ');
+    for (const [phase, names] of [
+      [1, ['ML-DSA']],
+      [2, ['HAETAE', 'AIMer']],
+      [3, ['SLH-DSA']],
+    ] as const) {
+      for (const name of names) {
+        expect(SCENE_COPY[phase].todo).toContain(name);
+        expect(algorithms(phase)).toContain(name);
+      }
+    }
+    expect(PHASES.filter(isAssumed)).toEqual([2, 3]);
+    for (const { phase, isAssumption } of simulatorEngine.getAllPhases()) {
+      if (isAssumption) expect(isAssumed(phase)).toBe(true);
+    }
+  });
+
+  it('마지막 장면의 주장: 오른쪽은 세 번 모두 0곳, 대신 시작 전에 고친 곳이 있다', () => {
+    expect(REWIND_COPY.claim).toContain('세 번 모두 서비스 수정이 0곳');
+    expect(([1, 2, 3] as const).map((phase) => outcomeOf(snapshots[phase], 'agile').count)).toEqual([0, 0, 0]);
+    expect(outcomeOf(snapshots[0], 'agile').count).toBeGreaterThan(0);
+  });
+
+  it('두 방식의 이름', () => {
+    expect([ARCH.simple.label, ARCH.simple.en]).toEqual(['일회성 교체', 'Rip-and-Replace']);
+    expect([ARCH.agile.label, ARCH.agile.en]).toEqual(['크립토 어질리티 기반 전환', 'Crypto-Agile']);
   });
 
   it('‘그대로’라고 표시한 서비스의 코드는 한 줄도 바뀌지 않는다', () => {

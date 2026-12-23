@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react';
 import { ComparePane } from './components/ComparePane';
 import { CoverScreen } from './components/CoverScreen';
 import { NextBar } from './components/NextBar';
+import { SceneScreen } from './components/SceneScreen';
 import { ServiceRail } from './components/ServiceRail';
 import { SummarySheet } from './components/SummarySheet';
-import { ConclusionStrip, TopBar } from './components/TopBar';
+import { TopBar } from './components/TopBar';
 import { DEFAULT_NODE, PHASES, SUMMARY_STAGE, type Stage } from './components/theme';
 import { simulatorEngine } from './engine';
 import type { Evidence, NodeId } from './types/simulator';
@@ -17,6 +18,8 @@ const allEvidence = simulatorEngine.getAllEvidence();
 export default function App() {
   const [screen, setScreen] = useState<Stage | 'cover'>('cover');
   const [visited, setVisited] = useState<ReadonlySet<Stage>>(new Set());
+  /** 비교 대신 그 단계의 장면을 보여주는 중인지. 처음 들어갈 때와 ‘장면 다시 보기’에서만 켠다. */
+  const [scene, setScene] = useState(false);
   /** 사용자가 이 단계에서 직접 고른 서비스. 없으면 단계별 기본 서비스를 연다. */
   const [picked, setPicked] = useState<NodeId | null>(null);
 
@@ -31,24 +34,34 @@ export default function App() {
     [meta],
   );
 
-  const goTo = (next: Stage) => {
-    setVisited((prev) => new Set(prev).add(next));
+  const show = (next: Stage | 'cover', withScene = false) => {
+    // 비교 화면끼리 오갈 때만 보던 위치를 유지한다. 표지·장면·요약은 맨 위에서 시작한다.
+    const comparing = (target: Stage | 'cover', asScene: boolean) =>
+      target !== 'cover' && target !== SUMMARY_STAGE && !asScene;
+    if (!comparing(screen, scene) || !comparing(next, withScene)) window.scrollTo({ top: 0 });
+    setScene(withScene);
     setScreen(next);
   };
-  const openFromTop = (next: Stage) => {
-    window.scrollTo({ top: 0 });
-    goTo(next);
+  /** 처음 가는 단계는 장면부터, 이미 본 단계는 바로 비교로 연다. */
+  const goTo = (next: Stage) => {
+    show(next, next !== SUMMARY_STAGE && !visited.has(next));
+    setVisited((prev) => new Set(prev).add(next));
   };
   /** 버튼으로 차례차례 넘어갈 때는 그 단계의 차이가 가장 잘 보이는 서비스부터 다시 연다. */
   const followStory = (next: Stage) => {
     setPicked(null);
-    openFromTop(next);
+    window.scrollTo({ top: 0 });
+    goTo(next);
+  };
+  /** 표지에서 시작하면 이야기를 처음부터 다시 들려준다. */
+  const startStory = () => {
+    setPicked(null);
+    setVisited(new Set<Stage>([1]));
+    show(1, true);
   };
 
   if (screen === 'cover') {
-    return (
-      <CoverScreen onStart={() => followStory(1)} onSummary={() => openFromTop(SUMMARY_STAGE)} />
-    );
+    return <CoverScreen onStart={startStory} onSummary={() => goTo(SUMMARY_STAGE)} />;
   }
 
   const nodeId = picked ?? DEFAULT_NODE[meta?.phase ?? 0];
@@ -57,25 +70,26 @@ export default function App() {
       <TopBar
         stage={screen}
         visited={visited}
-        // 비교 화면끼리는 보던 위치를 유지하고, 요약을 드나들 때만 맨 위에서 시작한다.
-        onSelect={(next) =>
-          (next === SUMMARY_STAGE) === (screen === SUMMARY_STAGE) ? goTo(next) : openFromTop(next)
-        }
-        onHome={() => {
-          window.scrollTo({ top: 0 });
-          setScreen('cover');
-        }}
+        onSelect={goTo}
+        onHome={() => show('cover')}
         evidence={evidence}
         note={meta?.referenceNote}
       />
-      {meta ? (
+      {meta && scene ? (
+        <SceneScreen
+          key={meta.phase}
+          phase={meta.phase}
+          snapshots={snapshots}
+          onEnter={() => show(meta.phase)}
+        />
+      ) : meta ? (
         <>
-          <ConclusionStrip meta={meta} snapshot={snapshots[meta.phase]} />
           <main className="mx-auto grid w-full max-w-[1480px] flex-1 grid-cols-1 content-start gap-4 px-4 py-4 short:py-3 sm:px-6 lg:grid-cols-[320px_minmax(0,1fr)] lg:content-stretch">
             <ServiceRail
               snapshot={snapshots[meta.phase]}
               selected={nodeId}
               onSelect={setPicked}
+              onReplay={() => show(meta.phase, true)}
             />
             <ComparePane
               key={`${meta.phase}-${nodeId}`}

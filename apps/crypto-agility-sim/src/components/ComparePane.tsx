@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { Arch, NodeId, PhaseSnapshot } from '../types/simulator';
 import { CodeCard } from './CodeCard';
 import { PlaceDiagram } from './PlaceDiagram';
@@ -7,22 +7,19 @@ import {
   codeBlocks,
   explain,
   isSharedNode,
+  outcomeOf,
   reasonOf,
   sharedHeadline,
   statusOf,
 } from './plainCopy';
-import { ARCH, ARCHS, NODE, cx } from './theme';
-import { ArchSwatch, StatusChip } from './ui';
+import { ARCH, ARCHS, ARCH_FILL, NODE, cx } from './theme';
+import { ArchTitle, StatusChip } from './ui';
 
 interface ComparePaneProps {
   snapshot: PhaseSnapshot;
   nodeId: NodeId;
 }
 
-const HEAD: Record<Arch, string> = {
-  simple: 'bg-simple-wash text-simple-ink',
-  agile: 'bg-agile-wash text-agile-ink',
-};
 
 /** 고른 서비스 하나를 두 구조로 나란히 비교한다. 같은 종류의 내용은 항상 같은 높이에 놓인다. */
 export function ComparePane({ snapshot, nodeId }: ComparePaneProps) {
@@ -33,7 +30,7 @@ export function ComparePane({ snapshot, nodeId }: ComparePaneProps) {
   ) : (
     <section
       aria-label={label}
-      className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 md:grid-rows-[auto_auto_auto_auto_1fr] md:gap-y-0"
+      className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 md:grid-rows-[var(--head)_auto_auto_auto_auto_1fr] md:gap-y-0"
     >
       {ARCHS.map((arch) => (
         <Column key={arch} arch={arch} snapshot={snapshot} nodeId={nodeId} limits={limits} />
@@ -42,19 +39,86 @@ export function ComparePane({ snapshot, nodeId }: ComparePaneProps) {
   );
 }
 
-function ArchHead({ arch, children }: { arch: Arch; children?: ReactNode }) {
+/** sticky 요소가 제자리를 떠나 화면 위에 붙었는지 */
+function useStuck(ref: RefObject<HTMLElement | null>): boolean {
+  const [stuck, setStuck] = useState(false);
+  useLayoutEffect(() => {
+    const update = () => {
+      const element = ref.current;
+      if (!element) return;
+      const limit = parseFloat(getComputedStyle(element).top);
+      setStuck(element.getBoundingClientRect().top <= limit + 0.5);
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [ref]);
+  return stuck;
+}
+
+/**
+ * 화면에서 가장 진한 면. 이름과 이 단계의 결과를 한 덩어리로 보여준다.
+ * 높이가 고정돼 있어, 스크롤해서 아래쪽 한 줄만 남아도 본문은 밀리지 않는다.
+ * 격자에서는 칸 전체를 차지해야 본문이 끝날 때까지 붙어 있는다.
+ */
+function ArchHead({
+  arch,
+  snapshot,
+  className,
+}: {
+  arch: Arch;
+  snapshot: PhaseSnapshot;
+  className?: string;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  const stuck = useStuck(ref);
+  const { count, verb, notes } = outcomeOf(snapshot, arch);
+  const countTone = count > 0 && 'text-edit-glow';
+
   return (
     <header
+      ref={ref}
       className={cx(
-        'flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 short:min-h-10 short:py-1.5',
-        HEAD[arch],
+        ARCH_FILL[arch],
+        'sticky top-[calc(var(--bar)-var(--head)+var(--head-min))] z-10 h-(--head) text-white md:row-span-full md:self-start',
+        className,
       )}
     >
-      <h3 className="flex items-center gap-2 text-15 font-bold tracking-tight">
-        <ArchSwatch arch={arch} />
-        {ARCH[arch].label}
-      </h3>
-      {children}
+      <div
+        className={cx(
+          'flex h-full flex-col justify-between px-4 pt-3.5 pb-3 transition-opacity duration-150 xl:px-5',
+          stuck && 'opacity-0',
+        )}
+      >
+        <ArchTitle arch={arch} as="h3" />
+        <div className="flex flex-col gap-x-4 gap-y-1.5 xl:flex-row xl:items-end">
+          <p className="tnum text-[56px] leading-[56px] font-extrabold tracking-[-0.03em] whitespace-nowrap">
+            <span className="sr-only">서비스 </span>
+            <span className={cx(countTone)}>{count}곳</span> {verb}
+          </p>
+          <ul className="flex flex-wrap gap-x-3 text-13 font-semibold whitespace-nowrap text-white/90 xl:flex-col xl:pb-1 xl:text-sm">
+            {notes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <p
+        aria-hidden
+        className={cx(
+          'absolute inset-x-0 bottom-0 flex h-(--head-min) items-center justify-between gap-3 px-4 whitespace-nowrap transition-opacity duration-150 xl:px-5',
+          !stuck && 'opacity-0',
+        )}
+      >
+        <span className="text-base font-bold tracking-tight xl:text-[22px]">{ARCH[arch].label}</span>
+        <span className="tnum text-2xl font-extrabold tracking-tight xl:text-[32px]">
+          <span className={cx(countTone)}>{count}곳</span> {verb}
+        </span>
+      </p>
     </header>
   );
 }
@@ -71,31 +135,33 @@ function Column({
   return (
     <article
       className={cx(
-        'min-w-0 overflow-hidden rounded-xl border bg-surface md:row-span-5 md:grid md:grid-rows-subgrid',
+        // clip은 hidden과 달리 스크롤 영역을 만들지 않아 머리글이 화면 위에 붙을 수 있다.
+        'min-w-0 overflow-clip rounded-xl border bg-surface md:row-span-6 md:grid md:grid-rows-subgrid',
         arch === 'simple' ? 'border-simple-line' : 'border-agile-line',
       )}
     >
-      <ArchHead arch={arch}>
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-13 font-bold whitespace-nowrap">
-          {reason}
+      <ArchHead arch={arch} snapshot={snapshot} className="md:col-start-1" />
+      <div className="md:col-start-1 md:row-start-2 md:row-end-7 md:grid md:min-w-0 md:grid-rows-subgrid">
+        <p className="flex flex-wrap content-start items-center gap-x-2.5 gap-y-1 px-4 pt-4 text-sm font-bold text-agile-ink short:pt-3">
           <StatusChip kind={status.kind} size="lg">
             {status.badge}
           </StatusChip>
+          {reason}
         </p>
-      </ArchHead>
-      <div className="px-4 pt-4 short:pt-3">
-        <PlaceDiagram phase={phase} nodeId={nodeId} arch={arch} />
-      </div>
-      <p className="px-4 pt-3 pb-3.5 text-base leading-[26px] text-ink short:py-2.5 short:text-15 short:leading-6">
-        {explain(phase, nodeId, arch)}
-      </p>
-      <div className="border-y border-line bg-wash/60">
-        <SizeSection phase={phase} nodeId={nodeId} arch={arch} limits={limits} />
-      </div>
-      <div className="space-y-2.5 px-2.5 py-3 short:space-y-2 short:py-2.5">
-        {codeBlocks(phase, nodeId, arch).map((block) => (
-          <CodeCard key={block.filename} block={block} />
-        ))}
+        <div className="px-4 pt-2.5">
+          <PlaceDiagram phase={phase} nodeId={nodeId} arch={arch} />
+        </div>
+        <p className="px-4 pt-3 pb-3.5 text-base leading-[26px] text-ink short:py-2.5 short:text-15 short:leading-6">
+          {explain(phase, nodeId, arch)}
+        </p>
+        <div className="border-y border-line bg-wash/60">
+          <SizeSection phase={phase} nodeId={nodeId} arch={arch} limits={limits} />
+        </div>
+        <div className="space-y-2.5 px-2.5 py-3 short:space-y-2 short:py-2.5">
+          {codeBlocks(phase, nodeId, arch).map((block) => (
+            <CodeCard key={block.filename} block={block} />
+          ))}
+        </div>
       </div>
     </article>
   );
@@ -163,14 +229,11 @@ function SharedPane({
   return (
     <section
       aria-label={label}
-      className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-edge bg-surface"
+      className="grid min-w-0 grid-cols-1 content-start overflow-clip rounded-xl border border-edge bg-surface md:grid-cols-2 md:grid-rows-[var(--head)_1fr_auto]"
     >
-      <div className="grid grid-cols-1 sm:grid-cols-2">
-        {ARCHS.map((arch) => (
-          <ArchHead key={arch} arch={arch} />
-        ))}
-      </div>
-      <div className="mx-auto w-full max-w-[680px] flex-1 px-4 py-7 lg:pt-10">
+      <ArchHead arch="simple" snapshot={snapshot} className="max-md:static md:col-start-1" />
+      <ArchHead arch="agile" snapshot={snapshot} className="max-md:static md:col-start-2" />
+      <div className="mx-auto w-full max-w-[680px] px-4 py-7 md:col-span-2 md:col-start-1 md:row-start-2">
         <div className="flex flex-wrap items-center gap-3">
           <p className="flex items-center gap-2 text-15 font-semibold text-ink">
             <Icon aria-hidden className="size-4.5 text-muted" />
@@ -211,7 +274,7 @@ function SharedPane({
         )}
       </div>
       {nodeId === 'client' && (
-        <div className="grid grid-cols-1 divide-y divide-line border-t border-line sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+        <div className="grid grid-cols-1 divide-y divide-line border-t border-line md:col-span-2 md:col-start-1 md:row-start-3 md:grid-cols-2 md:divide-x md:divide-y-0">
           {ARCHS.map((arch) => (
             <SizeSection key={arch} phase={phase} nodeId={nodeId} arch={arch} limits={limits} />
           ))}

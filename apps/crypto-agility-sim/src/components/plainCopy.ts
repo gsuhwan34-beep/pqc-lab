@@ -14,10 +14,6 @@ export interface PhaseCopy {
   step: string;
   /** 문장 안에서 단계를 가리킬 때 쓰는 이름 */
   tab: string;
-  /** 결론 띠의 제목. 한 줄을 넘기지 않는다. */
-  event: string;
-  /** 제목 아래 한 줄 */
-  what: string;
   /** 요약 표에 쓰는 이름 */
   title: string;
   /** 다음 단계 버튼 */
@@ -28,36 +24,79 @@ export const PHASE_COPY: Record<Phase, PhaseCopy> = {
   0: {
     step: '초기 준비',
     tab: '초기 준비',
-    event: '대신 처음 한 번은 준비가 필요합니다',
-    what: '어질리티 전환을 도입할 때 최초 1회 필요한 구조 정비',
     title: '초기 구조 준비',
     next: '다음: 요약',
   },
   1: {
     step: 'NIST',
     tab: 'NIST PQC',
-    event: '새 표준이 나왔다',
-    what: '양자컴퓨터에 대비해 NIST PQC로 교체',
     title: 'NIST PQC 전환',
     next: '다음: KpqC 병행',
   },
   2: {
     step: 'KpqC',
     tab: 'KpqC 병행',
-    event: '국산 암호도 함께 써야 한다',
-    what: '국산 서명 HAETAE·AIMer 추가',
     title: 'KpqC 병행 지원',
     next: '다음: 긴급 교체',
   },
   3: {
     step: '긴급 교체',
     tab: '긴급 교체',
-    event: '급히 또 바꿔야 한다면?',
-    what: 'ML-DSA-65 구현 결함으로 서명 교체',
     title: '긴급 알고리즘 교체',
     next: '다음: 초기 준비 비용',
   },
 };
+
+/* ── 장면 ─────────────────────────────────────────────── */
+
+/** 비교에 들어가기 전에 무슨 일이 생겼는지 먼저 보여준다. 세 박자를 넘기지 않는다. */
+export interface SceneCopy {
+  title: string;
+  now: string;
+  event: string;
+  todo: string;
+  /** 실제로 일어난 일이 아니라 훈련용으로 가정한 상황 */
+  assumed: boolean;
+}
+
+export const SCENE_COPY: Record<Exclude<Phase, 0>, SceneCopy> = {
+  1: {
+    title: '새 표준이 나왔다',
+    now: 'ES256으로 로그인 서명 운영 중',
+    event: '미래의 양자컴퓨터는 ES256을 깰 수 있음',
+    todo: '새 표준 ML-DSA로 교체',
+    assumed: false,
+  },
+  2: {
+    title: '국산 암호도 필요해졌다',
+    now: 'ML-DSA로 전환 완료',
+    event: '국산 암호를 요구하는 거래처가 생김',
+    todo: 'HAETAE·AIMer도 함께 지원',
+    assumed: true,
+  },
+  3: {
+    title: '급히 또 바꿔야 한다',
+    now: '세 서명을 함께 운영 중',
+    event: 'ML-DSA 구현에서 결함 발견',
+    todo: '급히 SLH-DSA로 교체',
+    assumed: true,
+  },
+};
+
+/** 마지막 장면은 사건이 아니라 질문이다. 앞의 세 결과를 놓고 처음으로 돌아간다. */
+export const REWIND_COPY = {
+  claim: '오른쪽은 세 번 모두 서비스 수정이 0곳이었다.',
+  question: '공짜였을까?',
+  before: '시작 전',
+  todo: '처음으로 돌아가 미리 치른 준비를 확인합니다',
+};
+
+export const ENTER_COMPARE = '두 방식으로 대응해 보기';
+export const ASSUMED_LABEL = '가정 시나리오';
+
+export function isAssumed(phase: Phase): boolean {
+  return phase !== 0 && SCENE_COPY[phase].assumed;
+}
 
 /* ── 상태 라벨 ─────────────────────────────────────────── */
 
@@ -95,7 +134,7 @@ export function statusOf(snapshot: PhaseSnapshot, nodeId: NodeId, arch: Arch): S
 
 /* ── ‘그대로’인 이유 ───────────────────────────────────── */
 
-/** 어질리티 전환은 한 가지 기법이 아니다. 서비스마다 어떤 준비가 수정을 막았는지 이름을 붙인다. */
+/** 크립토 어질리티는 한 가지 기법이 아니다. 서비스마다 어떤 준비가 수정을 막았는지 이름을 붙인다. */
 const SPARED_BY: Partial<Record<NodeId, Partial<Record<Phase, string>>>> = {
   auth: { 1: '호출 분리·짧은 번호 덕분', 2: '호출 분리 덕분', 3: '호출 분리 덕분' },
   api: { 1: '호출 분리 덕분', 2: '호출 분리 덕분', 3: '호출 분리·짧은 번호 덕분' },
@@ -144,6 +183,34 @@ export function conclude(snapshot: PhaseSnapshot, arch: Arch): Conclusion {
     centralFiles,
     lead: `서비스 ${edited.length}곳 수정`,
     tail: centralFiles.length > 0 ? `중앙 정책 파일 ${centralFiles.length}개 변경` : undefined,
+  };
+}
+
+export interface Outcome {
+  /** 직접 고쳐야 하는 서비스 수 */
+  count: number;
+  verb: '수정' | '정비';
+  /** 숫자만 보고 오해하지 않도록 바로 옆에 붙이는 말 */
+  notes: string[];
+}
+
+/** 비교 머리글의 큰 숫자. 서비스 수정과 별개로 드는 일을 함께 밝힌다. */
+export function outcomeOf(snapshot: PhaseSnapshot, arch: Arch): Outcome {
+  const { edited, centralFiles } = conclude(snapshot, arch);
+  if (snapshot.phase === 0) {
+    return {
+      count: edited.length,
+      verb: '정비',
+      notes: arch === 'agile' ? ['최초 1회', '중앙 정책 신설'] : ['준비 없이 시작'],
+    };
+  }
+  return {
+    count: edited.length,
+    verb: '수정',
+    notes: [
+      ...(centralFiles.length > 0 ? [`중앙 정책 파일 ${centralFiles.length}개 변경`] : []),
+      '장비·앱 준비는 별도',
+    ],
   };
 }
 

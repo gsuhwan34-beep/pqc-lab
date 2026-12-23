@@ -2,6 +2,8 @@
 
 /* 세로가 낮은 노트북·일반 모니터 화면. 간격을 줄여 비교 화면이 한눈에 들어오게 한다. */
 @custom-variant short (@media (min-width: 64rem) and (max-height: 980px));
+/* 작은 노트북에서 브라우저 메뉴까지 뺀 높이. 장면의 버튼이 첫 화면 안에 들어오게 한다. */
+@custom-variant low (@media (min-width: 64rem) and (max-height: 720px));
 
 @theme {
   --font-sans:
@@ -23,29 +25,30 @@
   --color-soft: #3a485e;
   --color-muted: #5a687d;
 
-  /* 상단 바 */
+  /* 이야기 화면(표지·장면)의 무대와 버튼 */
   --color-navy: #10233f;
   --color-navy-raised: #1d3658;
   --color-navy-line: #2b4569;
   --color-navy-soft: #b9c8dd;
 
   /* 왼쪽 칸: 일회성 교체 */
+  --color-simple-solid: #22262e;
   --color-simple: #64748b;
-  --color-simple-ink: #3f4d62;
   --color-simple-wash: #e3e8ee;
-  --color-simple-line: #c2cbd7;
+  --color-simple-line: #b9c1cc;
 
-  /* 오른쪽 칸: 크립토 어질리티 전환 */
-  --color-agile: #2f6cc4;
-  --color-agile-ink: #1a4b8f;
-  --color-agile-wash: #d9e7fa;
-  --color-agile-line: #a9c8ee;
+  /* 오른쪽 칸: 크립토 어질리티 기반 전환 */
+  --color-agile: #1a5ce6;
+  --color-agile-ink: #1647ad;
+  --color-agile-wash: #dce8fe;
+  --color-agile-line: #9fc0f8;
 
   /* 고쳐야 하는 곳 */
   --color-edit: #ad4205;
   --color-edit-wash: #fff0df;
   --color-edit-line: #f0b27c;
   --color-edit-mark: #ffd2a3;
+  --color-edit-glow: #ffb877;
 
   /* 짐(서명). 두 구조에서 언제나 같은 색을 쓴다 */
   --color-cargo: #0c6e69;
@@ -60,6 +63,43 @@
   --text-13--line-height: 1.25rem;
   --text-15: 0.9375rem;
   --text-15--line-height: 1.5rem;
+
+  --animate-beat: beat-in 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes beat-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+}
+
+/*
+ * 화면에 붙어 있는 것들의 높이. 비교 머리글은 다 펼친 높이(--head)로 시작해
+ * 스크롤하면 아래쪽 --head-min만 남기고 상단 바 밑에 붙는다.
+ */
+:root {
+  --bar: 6rem;
+  --head: 13rem;
+  --head-min: 3.75rem;
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --bar: 3.5rem;
+  }
+}
+
+@media (min-width: 64rem) and (max-height: 980px) {
+  :root {
+    --bar: 3rem;
+  }
+}
+
+@media (min-width: 80rem) {
+  :root {
+    --head: 11.25rem;
+  }
 }
 
 @layer base {
