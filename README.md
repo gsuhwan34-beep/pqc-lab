@@ -5,6 +5,7 @@
 ## 라이브 데모
 - **App #1 — 암호 전환 시뮬레이터 (① 초기 준비 내 도장 비유 창 포함)**: https://gsuhwan34-beep.github.io/pqc-hooking-lab/
 - **비유 자료 — 크립토 어질리티, 도장에 비유하면 (단독 보기)**: https://gsuhwan34-beep.github.io/pqc-hooking-lab/stamp-swap/
+- **App #4 — TEE 기반 소스코드 PQC 진단 도구 (검토 후 보류 판정 메모)**: https://gsuhwan34-beep.github.io/pqc-hooking-lab/tee-pqc-review/
 
 ## 앱 목록
 
@@ -16,6 +17,11 @@
    - `바뀔 때마다 고치기` vs `바꾸기 쉽게 준비하기` 좌우 비교 컨베이어 애니메이션
    - 새 도장 면적 약 4.9배(App #1 긴급 교체 `3,309 B → 16,224 B` 비율) 크기 걸림·칸 확장 연출 + 바닥 누적 비교(`이번에 고친 곳`, `그동안 나간 옛 도장`)
    - React 없는 시간 기반 순수 SVG 모듈(`mountScene`, 1번 앱과 공유), `prefers-reduced-motion` 정지 3컷, `?mode=loop` / `?t=3.5` 지원
+
+4. **`apps/tee-pqc-review/` — TEE 기반 소스코드 PQC 진단 도구 (검토 후 보류 판정)**
+   - **상태**: 검토 완료 · **제작 보류(폐지)**
+   - **사유**: 오픈소스 오프라인 도구(PQ-Proof, cbomkit, sonar-cryptography) 및 국내 무료 폐쇄망 스캐너 대비 외부 업로드 거부감·도입 장벽이 크고 투입 대비 실효성이 낮음
+   - **대안 방향**: 로컬·오픈소스 기반 경량 CBOM 도구 및 비업로드형 크립토 어질리티 체험 도구에 집중
 
 ## 로컬 실행 & 검증
 
