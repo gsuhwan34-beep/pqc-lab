@@ -29,13 +29,13 @@
   --color-navy-line: #2b4569;
   --color-navy-soft: #b9c8dd;
 
-  /* 왼쪽 칸: 단순 교체 */
+  /* 왼쪽 칸: 일회성 교체 */
   --color-simple: #64748b;
   --color-simple-ink: #3f4d62;
   --color-simple-wash: #e3e8ee;
   --color-simple-line: #c2cbd7;
 
-  /* 오른쪽 칸: 계층 분리 */
+  /* 오른쪽 칸: 크립토 어질리티 전환 */
   --color-agile: #2f6cc4;
   --color-agile-ink: #1a4b8f;
   --color-agile-wash: #d9e7fa;

@@ -11,7 +11,7 @@ import type {
 } from '../types/simulator';
 import { EVIDENCE_GROUPS, EvidenceSource } from './EvidencePopover';
 import { PHASE_COPY, conclude } from './plainCopy';
-import { ARCH, ARCHS, CHECKPOINT, NODE, PHASES, cx } from './theme';
+import { ARCH, ARCHS, FOUNDATION, FRICTIONS, NODE, PHASES, cx } from './theme';
 import { ArchSwatch } from './ui';
 
 interface SummarySheetProps {
@@ -24,7 +24,6 @@ interface SummarySheetProps {
 /** 화면에서는 종이 한 장처럼, 인쇄하면 A4 한 장이 된다. */
 export function SummarySheet({ snapshots, phases, nodes, evidence }: SummarySheetProps) {
   const today = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long' }).format(new Date());
-  const pillars = snapshots[snapshots.length - 1].blueprints.agile.pillars;
   const shared = nodes
     .map((node) => ({ node, items: sharedConstraints(snapshots, node.id) }))
     .filter((entry) => entry.items.length > 0);
@@ -34,10 +33,10 @@ export function SummarySheet({ snapshots, phases, nodes, evidence }: SummaryShee
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div>
           <h1 className="text-[26px] leading-9 font-bold tracking-tight text-ink print:text-lg print:leading-6">
-            암호를 바꿀 때, 몇 곳을 고쳐야 하나
+            암호를 바꾸려면 무엇이 준비돼 있어야 하나
           </h1>
           <p className="mt-1 max-w-[62ch] text-sm text-soft print:mt-0.5 print:max-w-none print:text-[10px]">
-            암호 계층을 미리 분리해 두면 이후 세 번의 전환에서 서비스를 고치지 않고 중앙 정책만
+            크립토 어질리티로 전환해 두면 이후 암호가 세 번 바뀌어도 서비스를 고치지 않고 중앙 정책만
             바꿉니다. 대신 준비 단계에서 서비스 {conclude(snapshots[0], 'agile').edited.length}곳을
             먼저 고쳐야 합니다. ({today})
           </p>
@@ -62,7 +61,7 @@ export function SummarySheet({ snapshots, phases, nodes, evidence }: SummaryShee
           </colgroup>
           <thead>
             <tr>
-              <th scope="col" className={cx(CELL, 'text-13 font-semibold text-muted print:text-[10px]')}>
+              <th scope="col" className={cx(CELL, 'align-top text-13 font-semibold text-muted print:text-[10px]')}>
                 단계
               </th>
               {ARCHS.map((arch) => (
@@ -71,7 +70,7 @@ export function SummarySheet({ snapshots, phases, nodes, evidence }: SummaryShee
                   scope="col"
                   className={cx(
                     CELL,
-                    'text-13 font-bold print:text-[10.5px]',
+                    'align-top text-13 font-bold print:text-[10.5px]',
                     arch === 'simple'
                       ? 'bg-simple-wash text-simple-ink'
                       : 'bg-agile-wash text-agile-ink',
@@ -80,6 +79,9 @@ export function SummarySheet({ snapshots, phases, nodes, evidence }: SummaryShee
                   <span className="flex items-center gap-2">
                     <ArchSwatch arch={arch} />
                     {ARCH[arch].label}
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-[18px] font-normal print:mt-0 print:text-[9px] print:leading-[1.4]">
+                    {ARCH[arch].gist}
                   </span>
                 </th>
               ))}
@@ -131,21 +133,19 @@ export function SummarySheet({ snapshots, phases, nodes, evidence }: SummaryShee
         </Block>
 
         <Block title="우리 시스템에서 확인할 것">
-          <ul className="space-y-2.5 print:space-y-1.5">
-            {pillars.map((pillar) => (
-              <li key={pillar.id} className="flex gap-2.5 print:gap-2">
-                <span
-                  aria-hidden
-                  className="mt-[3px] size-3.5 shrink-0 rounded-[3px] border-[1.5px] border-muted print:mt-[2px] print:size-2.5 print:rounded-[2px] print:border"
-                />
-                <p className="text-13 text-soft print:text-[10px] print:leading-[1.45]">
-                  <span className="font-semibold text-ink">{pillar.label}</span>
-                  <br />
-                  {CHECKPOINT[pillar.id]}
-                </p>
-              </li>
+          <ol className="space-y-2.5 print:space-y-1.5">
+            {FRICTIONS.map((friction, index) => (
+              <CheckItem
+                key={friction.id}
+                name={`${index + 1}. ${friction.name}`}
+                what={friction.what}
+                // 시뮬레이션이 다루지 않은 항목은 이 점검표에서만 본다는 것을 밝힌다.
+                tag={friction.handsOn ? '시뮬레이션에서 확인' : '여기서 점검'}
+                check={friction.check}
+              />
             ))}
-          </ul>
+            <CheckItem name="바탕" what={FOUNDATION.name} check={FOUNDATION.check} />
+          </ol>
         </Block>
       </div>
 
@@ -212,6 +212,37 @@ function PhaseCell({ snapshot, arch }: { snapshot: PhaseSnapshot; arch: Arch }) 
         {snapshot.summaries[arch].responseProfile}
       </p>
     </td>
+  );
+}
+
+function CheckItem({
+  name,
+  what,
+  tag,
+  check,
+}: {
+  name: string;
+  what: string;
+  tag?: string;
+  check: string;
+}) {
+  return (
+    <li className="flex gap-2.5 print:gap-2">
+      <span
+        aria-hidden
+        className="mt-[3px] size-3.5 shrink-0 rounded-[3px] border-[1.5px] border-muted print:mt-[2px] print:size-2.5 print:rounded-[2px] print:border"
+      />
+      <div className="min-w-0 flex-1 text-13 text-soft print:text-[10px] print:leading-[1.45]">
+        <p className="flex items-baseline gap-x-1.5">
+          <span className="font-bold text-ink">{name}</span>
+          <span className="font-medium text-ink">{what}</span>
+          {tag && (
+            <span className="ml-auto shrink-0 text-xs text-muted print:text-[9px]">{tag}</span>
+          )}
+        </p>
+        <p>{check}</p>
+      </div>
+    </li>
   );
 }
 

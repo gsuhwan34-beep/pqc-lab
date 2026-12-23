@@ -14,11 +14,13 @@ export interface PhaseCopy {
   step: string;
   /** 문장 안에서 단계를 가리킬 때 쓰는 이름 */
   tab: string;
-  /** 이 단계에서 벌어진 일 */
+  /** 결론 띠의 제목. 한 줄을 넘기지 않는다. */
   event: string;
-  title: string;
+  /** 제목 아래 한 줄 */
   what: string;
-  /** 다음에 벌어질 일을 알려 주는 버튼 */
+  /** 요약 표에 쓰는 이름 */
+  title: string;
+  /** 다음 단계 버튼 */
   next: string;
 }
 
@@ -26,34 +28,34 @@ export const PHASE_COPY: Record<Phase, PhaseCopy> = {
   0: {
     step: '준비',
     tab: '준비',
-    event: '교체에 대비해 미리 나눠 둘까?',
+    event: '다음 교체를 미리 준비할까?',
+    what: '어질리티 전환에 처음 한 번 드는 일',
     title: '미리 드는 준비 비용',
-    what: '오른쪽 구조를 만드느라 처음 한 번 드는 일입니다.',
-    next: '다음 상황: 새 표준(NIST PQC) 도입',
+    next: '다음: NIST 전환',
   },
   1: {
     step: 'NIST',
     tab: 'NIST PQC',
     event: '새 표준이 나왔다',
+    what: '양자컴퓨터에 대비해 NIST PQC로 교체',
     title: 'NIST PQC 전환',
-    what: '양자컴퓨터에 대비한 미국 표준 암호로 바꿉니다.',
-    next: '다음 상황: 국산 암호(KpqC)도 추가',
+    next: '다음: KpqC 병행',
   },
   2: {
     step: 'KpqC',
     tab: 'KpqC 병행',
     event: '국산 암호도 함께 써야 한다',
+    what: '국산 서명 HAETAE·AIMer 추가',
     title: 'KpqC 병행 지원',
-    what: '국산 서명(HAETAE·AIMer)도 함께 쓰게 합니다.',
-    next: '다음 상황: 긴급 교체 가정',
+    next: '다음: 긴급 교체',
   },
   3: {
     step: '긴급 교체',
     tab: '긴급 교체',
-    event: '방금 바꾼 서명을 급히 또 바꿔야 한다면?',
+    event: '급히 또 바꿔야 한다면?',
+    what: 'ML-DSA-65 구현 결함으로 서명 교체',
     title: '긴급 알고리즘 교체',
-    what: 'ML-DSA-65 구현 결함을 가정해 교체합니다. 격자 기반 전반의 문제라면 HAETAE·ML-KEM도 재검토해야 합니다.',
-    next: '최종 요약 보기',
+    next: '다음: 요약',
   },
 };
 
@@ -84,11 +86,29 @@ export function statusOf(snapshot: PhaseSnapshot, nodeId: NodeId, arch: Arch): S
         : { kind: 'edit', short: '설정 수정', badge: '전달 방식 고치기' };
     case 'policy_only':
       return arch === 'agile'
-        ? { kind: 'central', short: '중앙 정책만', badge: '그대로 · 중앙 정책만 변경' }
+        ? { kind: 'central', short: '중앙 정책만', badge: '그대로 · 중앙 정책만' }
         : { kind: 'edit', short: '설정 수정', badge: '설정 고치기' };
     case 'unchanged':
       return { kind: 'same', short: '그대로', badge: '그대로' };
   }
+}
+
+/* ── ‘그대로’인 이유 ───────────────────────────────────── */
+
+/** 어질리티 전환은 한 가지 기법이 아니다. 서비스마다 어떤 준비가 수정을 막았는지 이름을 붙인다. */
+const SPARED_BY: Partial<Record<NodeId, Partial<Record<Phase, string>>>> = {
+  auth: { 1: '호출 분리·짧은 번호 덕분', 2: '호출 분리 덕분', 3: '호출 분리 덕분' },
+  api: { 1: '호출 분리 덕분', 2: '호출 분리 덕분', 3: '호출 분리·짧은 번호 덕분' },
+  storage: { 1: '가변 칸 덕분', 3: '가변 칸 덕분' },
+  gateway: { 1: '설정 분리 덕분', 3: '짧은 번호 덕분' },
+};
+
+/** 오른쪽 칸의 ‘그대로’ 옆에 붙는 말. 왼쪽도 그대로라면 구조 덕분이라고 말하지 않는다. */
+export function reasonOf(snapshot: PhaseSnapshot, nodeId: NodeId): string | undefined {
+  const kind = (arch: Arch) => statusOf(snapshot, nodeId, arch).kind;
+  if (kind('agile') !== 'same' && kind('agile') !== 'central') return undefined;
+  if (kind('simple') === 'same') return '이번엔 양쪽 같음';
+  return SPARED_BY[nodeId]?.[snapshot.phase];
 }
 
 /* ── 한 줄 결론 ────────────────────────────────────────── */
@@ -123,7 +143,7 @@ export function conclude(snapshot: PhaseSnapshot, arch: Arch): Conclusion {
     edited,
     centralFiles,
     lead: `서비스 ${edited.length}곳 수정`,
-    tail: centralFiles.length > 0 ? `중앙 정책 파일 ${centralFiles.length}개만 변경` : undefined,
+    tail: centralFiles.length > 0 ? `중앙 정책 파일 ${centralFiles.length}개 변경` : undefined,
   };
 }
 

@@ -17,7 +17,7 @@ const allEvidence = simulatorEngine.getAllEvidence();
 export default function App() {
   const [screen, setScreen] = useState<Stage | 'cover'>('cover');
   const [visited, setVisited] = useState<ReadonlySet<Stage>>(new Set());
-  /** 사용자가 직접 고른 서비스. 고르기 전에는 단계마다 차이가 가장 잘 보이는 서비스를 연다. */
+  /** 사용자가 이 단계에서 직접 고른 서비스. 없으면 단계별 기본 서비스를 연다. */
   const [picked, setPicked] = useState<NodeId | null>(null);
 
   const meta = screen === 'cover' || screen === SUMMARY_STAGE ? undefined : phases[screen];
@@ -32,20 +32,22 @@ export default function App() {
   );
 
   const goTo = (next: Stage) => {
-    // 준비에서 첫 전환으로 넘어갈 때는 쿠키가 넘치는 인증·서명부터 보여준다.
-    if (screen === 0 && next === 1) setPicked(null);
     setVisited((prev) => new Set(prev).add(next));
     setScreen(next);
   };
-  /** 이야기를 따라 넘어갈 때는 새 상황 제목이 보이도록 맨 위에서 시작한다. */
   const openFromTop = (next: Stage) => {
     window.scrollTo({ top: 0 });
     goTo(next);
   };
+  /** 버튼으로 차례차례 넘어갈 때는 그 단계의 차이가 가장 잘 보이는 서비스부터 다시 연다. */
+  const followStory = (next: Stage) => {
+    setPicked(null);
+    openFromTop(next);
+  };
 
   if (screen === 'cover') {
     return (
-      <CoverScreen onStart={() => openFromTop(0)} onSummary={() => openFromTop(SUMMARY_STAGE)} />
+      <CoverScreen onStart={() => followStory(0)} onSummary={() => openFromTop(SUMMARY_STAGE)} />
     );
   }
 
@@ -81,7 +83,7 @@ export default function App() {
               nodeId={nodeId}
             />
           </main>
-          <NextBar phase={meta.phase} onGo={openFromTop} />
+          <NextBar phase={meta.phase} onGo={followStory} />
         </>
       ) : (
         <SummarySheet snapshots={snapshots} phases={phases} nodes={nodes} evidence={allEvidence} />

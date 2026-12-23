@@ -3,7 +3,7 @@ import type { Phase } from '../types/simulator';
 import { PHASE_COPY } from './plainCopy';
 import type { Stage } from './theme';
 
-/** 화면 아래에 항상 보이는 줄. 다음 버튼은 다음에 벌어질 일을 이름으로 알려 준다. */
+/** 화면 아래에 항상 보이는 줄. 이전과 다음 버튼 말고는 아무 말도 두지 않는다. */
 export function NextBar({ phase, onGo }: { phase: Phase; onGo: (stage: Stage) => void }) {
   const previous = phase === 0 ? undefined : ((phase - 1) as Phase);
   return (

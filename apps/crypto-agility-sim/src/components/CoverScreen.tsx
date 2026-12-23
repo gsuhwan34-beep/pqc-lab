@@ -13,10 +13,10 @@ export function CoverScreen({ onStart, onSummary }: CoverScreenProps) {
       <p className="mx-auto w-full max-w-[1432px] py-3 text-base font-bold tracking-tight lg:py-3.5 lg:text-lg">
         암호 전환 시뮬레이터
       </p>
-      <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col items-center justify-center gap-[clamp(1.25rem,4.5vh,3rem)] pt-2 pb-[clamp(1rem,6vh,3.5rem)]">
-        <h1 className="text-center text-[27px] leading-[1.35] font-bold tracking-tight sm:text-[clamp(34px,5.2vh,46px)]">
-          <span className="block">암호를 바꿔야 할 때,</span>
-          <span className="block">서비스를 몇 곳이나 고쳐야 할까?</span>
+      <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col items-center justify-center gap-[clamp(1.25rem,4vh,2.5rem)] pt-1 pb-[clamp(1rem,4vh,3rem)]">
+        <h1 className="text-center text-[27px] leading-[1.35] font-bold tracking-tight sm:text-[clamp(32px,4.8vh,42px)]">
+          <span className="block lg:inline">암호를 바꾸려면 </span>
+          <span className="block lg:inline">무엇이 준비돼 있어야 할까?</span>
         </h1>
         <div className="w-full">
           <CoverVisual />

@@ -1,84 +1,155 @@
-import { LockKeyhole } from 'lucide-react';
-import type { NodeId } from '../types/simulator';
-import { NODE, cx } from './theme';
+import { ArrowRight, ClipboardCheck, Eye, SlidersHorizontal } from 'lucide-react';
+import type { ReactNode } from 'react';
+import type { AgilityPillar, Arch } from '../types/simulator';
+import { ARCH, ARCHS, FOUNDATION, FRICTIONS, cx, type Friction } from './theme';
 
 /*
  * 표지 가운데 그림. 바깥에서 받는 값이 없고 부모의 폭을 그대로 채운다.
- * 나중에 App #2의 움직이는 화면을 넣을 때는 이 컴포넌트의 내용만 바꾸면 된다.
+ * 가운데 줄이 네 걸림돌, 왼쪽 회색 판과 오른쪽 파란 판이 두 방식의 대답이다.
+ * 왼쪽·오른쪽 자리와 색은 비교 화면의 두 칸과 같다.
  */
 
-const SERVICES: readonly NodeId[] = ['auth', 'api', 'storage', 'gateway'];
+const ROW = 'grid grid-cols-2 gap-x-2 md:grid-cols-[minmax(0,1fr)_216px_minmax(0,1fr)] md:gap-x-0';
 
-/** 같은 서비스 네 곳. 왼쪽은 자물쇠가 상자마다 하나씩, 오른쪽은 모두가 함께 쓰는 하나뿐이다. */
+const PANEL: Record<Arch, string> = {
+  simple: 'bg-[#46556c] md:col-start-1 md:row-start-1',
+  agile: 'bg-agile md:col-start-3 md:row-start-1',
+};
+
 export function CoverVisual() {
   return (
-    <div className="grid grid-cols-1 gap-x-12 gap-y-7 md:grid-cols-2 lg:gap-x-16">
-      <figure>
-        <Caption>암호가 서비스마다 들어 있으면</Caption>
-        <div className="grid h-40 grid-cols-4 gap-2 sm:h-[212px] sm:gap-3">
-          {SERVICES.map((id) => (
-            <div key={id} className={cx(BOX, 'justify-between pb-2 sm:pb-3')}>
-              <Service id={id} />
-              <Lock className="w-[calc(100%-1rem)] sm:w-[calc(100%-1.5rem)]" />
-            </div>
-          ))}
-        </div>
-      </figure>
-
-      <figure>
-        <Caption>암호를 한곳에 모아 두면</Caption>
-        <div className="grid h-40 grid-cols-4 grid-rows-[auto_minmax(0,1fr)_auto] gap-x-2 sm:h-[212px] sm:gap-x-3">
-          {SERVICES.map((id) => (
-            <div key={id} className={cx(BOX, 'pb-3 sm:pb-4')}>
-              <Service id={id} />
-            </div>
-          ))}
-          {SERVICES.map((id) => (
-            <span key={id} aria-hidden className="mx-auto w-0.5 bg-[#6fa8ee]" />
-          ))}
-          <div className="col-span-4 rounded-xl border-2 border-[#6fa8ee] bg-navy-raised p-1.5 sm:p-2.5">
-            <Lock className="w-full" label="중앙 정책" />
+    <div>
+      <div className={ROW}>
+        {ARCHS.map((arch) => (
+          <div
+            key={arch}
+            className={cx(
+              PANEL[arch],
+              'rounded-xl px-3 py-2.5 md:rounded-b-none md:px-5 md:py-[clamp(0.5rem,1.6vh,1rem)]',
+            )}
+          >
+            <h2 className="text-15 font-bold tracking-tight sm:text-[22px] sm:leading-8">
+              {ARCH[arch].label}
+            </h2>
+            <p className="mt-0.5 text-xs leading-[18px] text-white/90 sm:text-sm sm:leading-5">
+              {ARCH[arch].gist}
+            </p>
           </div>
-        </div>
-      </figure>
+        ))}
+      </div>
+
+      <ol>
+        {FRICTIONS.map((friction, index) => (
+          <li key={friction.id} className={cx(ROW, 'mt-3.5 gap-y-1.5 md:mt-0')}>
+            <Spine friction={friction} number={index + 1} />
+            {ARCHS.map((arch) => (
+              <div
+                key={arch}
+                className={cx(
+                  PANEL[arch],
+                  'flex items-center rounded-xl md:rounded-none md:border-t md:border-white/20 md:px-3',
+                  friction.handsOn
+                    ? 'p-1.5 md:h-[clamp(70px,10.5vh,100px)]'
+                    : 'px-3 py-2.5 md:h-[clamp(46px,7vh,64px)] md:px-5',
+                  index === FRICTIONS.length - 1 && 'md:rounded-b-xl',
+                )}
+              >
+                <span className="sr-only">{ARCH[arch].label}: </span>
+                <Answer friction={friction} arch={arch} />
+              </div>
+            ))}
+          </li>
+        ))}
+      </ol>
+
+      <p className="mt-3.5 rounded-lg border border-navy-line py-1.5 text-center text-13 text-navy-soft md:mt-2.5">
+        바탕 · <span className="font-semibold">{FOUNDATION.name}</span>
+      </p>
     </div>
   );
 }
 
-const BOX =
-  'flex min-w-0 flex-col items-center rounded-xl border border-navy-line bg-navy-raised pt-3 sm:pt-4';
-
-function Caption({ children }: { children: string }) {
+/** 걸림돌의 이름과, 이 앱에서 직접 보는지 요약에서 점검하는지. */
+function Spine({ friction, number }: { friction: Friction; number: number }) {
+  const { name, what, handsOn } = friction;
+  const Icon = handsOn ? Eye : ClipboardCheck;
   return (
-    <figcaption className="mb-3 text-center text-15 font-semibold text-navy-soft sm:mb-4 sm:text-lg">
-      {children}
-    </figcaption>
+    <div className="col-span-2 flex flex-wrap items-center gap-x-2 md:col-span-1 md:col-start-2 md:row-start-1 md:flex-col md:flex-nowrap md:justify-center md:gap-y-0.5 md:text-center">
+      <h3
+        className={cx(
+          'flex items-center gap-1.5 font-bold tracking-tight',
+          handsOn ? 'text-lg leading-6 text-white md:text-xl' : 'text-15 leading-5 text-navy-soft',
+        )}
+      >
+        <span
+          className={cx(
+            'tnum grid size-5 place-items-center rounded-full border text-xs tracking-normal',
+            handsOn ? 'border-white bg-white text-navy' : 'border-navy-soft/70',
+          )}
+        >
+          {number}
+        </span>
+        {name}
+        {!handsOn && <span className="text-13 font-normal tracking-normal">{what}</span>}
+      </h3>
+      {handsOn && <p className="text-13 leading-[18px] text-white/90">{what}</p>}
+      <p
+        className={cx(
+          'ml-auto flex items-center gap-1 text-xs leading-4 whitespace-nowrap md:ml-0',
+          handsOn ? 'font-bold text-[#a9cdfb]' : 'text-navy-soft',
+        )}
+      >
+        <Icon aria-hidden className="size-3.5" strokeWidth={2.25} />
+        {handsOn ? '여기서 직접 확인' : '요약에서 점검'}
+      </p>
+    </div>
   );
 }
 
-function Service({ id }: { id: NodeId }) {
-  const { icon: Icon, short } = NODE[id];
+/** 직접 확인하는 두 걸림돌은 흰 카드와 그림으로 띄우고, 나머지는 글로만 둔다. */
+function Answer({ friction, arch }: { friction: Friction; arch: Arch }) {
+  const picture = PICTURE[friction.id]?.[arch];
+  if (!picture) return <p className="text-13 text-white/90 sm:text-15">{friction.answer[arch]}</p>;
   return (
-    <div className="flex flex-col items-center gap-1.5 text-white sm:gap-2">
-      <Icon aria-hidden className="size-5 text-navy-soft sm:size-6" strokeWidth={1.75} />
-      <span className="text-xs font-semibold tracking-tight whitespace-nowrap sm:text-sm">
-        {short}
+    <div className="flex h-full w-full flex-col justify-center gap-1.5 rounded-lg bg-white px-2.5 py-2 text-ink md:h-[calc(100%-1.25rem)] md:flex-row md:items-center md:justify-start md:gap-4 md:px-4 md:py-0">
+      <span aria-hidden className="flex h-7 w-[118px] shrink-0 items-center">
+        {picture}
       </span>
+      <p className="text-13 font-bold tracking-tight sm:text-base">{friction.answer[arch]}</p>
     </div>
   );
 }
 
-/** 암호를 바꿀 때 손대야 하는 곳. 양쪽에서 같은 색을 써서 개수만 세면 되게 한다. */
-function Lock({ className, label }: { className?: string; label?: string }) {
-  return (
-    <span
-      className={cx(
-        'flex h-10 items-center justify-center gap-2 rounded-lg bg-[#ffb877] text-15 font-bold text-navy sm:h-12',
-        className,
-      )}
-    >
-      <LockKeyhole aria-label="암호" className="size-5 sm:size-6" strokeWidth={2.25} />
-      {label}
-    </span>
-  );
-}
+const CHIP = 'rounded-md border px-1.5 text-13 leading-6 font-bold whitespace-nowrap';
+const EDIT = 'border-edit-line bg-edit-wash text-edit';
+
+/** 비교 화면에서 쓰는 그림을 줄인 것. 주황은 양쪽 모두 ‘손대야 하는 곳’이다. */
+const PICTURE: Partial<Record<AgilityPillar, Record<Arch, ReactNode>>> = {
+  abstraction: {
+    simple: <span className={cx(CHIP, EDIT, 'font-mono')}>sign('ES256')</span>,
+    agile: (
+      <>
+        <span className={cx(CHIP, 'border-edge text-soft')}>“서명해 줘”</span>
+        <ArrowRight className="mx-0.5 size-3.5 shrink-0 text-agile" strokeWidth={2.5} />
+        <span className={cx(CHIP, EDIT, 'grid h-[26px] place-items-center')}>
+          <SlidersHorizontal className="size-3.5" strokeWidth={2.5} />
+        </span>
+      </>
+    ),
+  },
+  variableSizing: {
+    simple: (
+      <span className="relative h-full w-full">
+        <span className="absolute inset-y-1 right-0 left-0 rounded-[4px] bg-spill" />
+        <span className="absolute inset-y-1 left-0 w-[70%] rounded-l-[4px] bg-cargo" />
+        <span className="absolute inset-y-0 left-0 w-[70%] rounded-md border-2 border-ink" />
+      </span>
+    ),
+    agile: (
+      <span className="relative h-full w-full">
+        <span className="absolute inset-y-1 left-1 w-3 rounded-[3px] bg-cargo" />
+        <span className="absolute inset-y-0 left-0 w-[70%] rounded-md border-2 border-ink" />
+      </span>
+    ),
+  },
+};

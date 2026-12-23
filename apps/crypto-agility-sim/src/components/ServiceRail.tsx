@@ -1,8 +1,8 @@
+import { ChevronRight } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import type { NodeId, PhaseSnapshot } from '../types/simulator';
-import { statusOf } from './plainCopy';
-import { ARCH, ARCHS, NODE, NODE_ORDER, cx } from './theme';
-import { ArchSwatch, StatusChip } from './ui';
+import type { Arch, NodeId, PhaseSnapshot } from '../types/simulator';
+import { statusOf, type Status, type StatusKind } from './plainCopy';
+import { ARCH, NODE, NODE_ORDER, cx } from './theme';
 
 interface ServiceRailProps {
   snapshot: PhaseSnapshot;
@@ -10,7 +10,10 @@ interface ServiceRailProps {
   onSelect: (nodeId: NodeId) => void;
 }
 
-/** 넓은 화면에서는 왼쪽 표, 좁은 화면에서는 위쪽 가로 목록. 고르면 비교 칸의 내용만 바뀐다. */
+/** 제목 줄과 서비스 줄이 같은 세로줄을 쓴다: 이름 · 일회성 교체 · 어질리티 전환 · 화살표 */
+const COLUMNS = 'lg:grid-cols-[minmax(0,1fr)_66px_78px_16px] lg:gap-x-1.5 lg:px-3';
+
+/** 넓은 화면에서는 왼쪽 세로 목록, 좁은 화면에서는 위쪽 가로 목록. 고르면 비교 칸의 내용만 바뀐다. */
 export function ServiceRail({ snapshot, selected, onSelect }: ServiceRailProps) {
   const listRef = useRef<HTMLUListElement>(null);
 
@@ -27,58 +30,32 @@ export function ServiceRail({ snapshot, selected, onSelect }: ServiceRailProps) 
 
   return (
     <aside className="min-w-0 lg:self-start">
-      <div className="mb-2 flex gap-4 text-xs font-medium text-soft lg:hidden">
-        {ARCHS.map((arch) => (
-          <span key={arch} className="flex items-center gap-1.5">
-            <ArchSwatch arch={arch} />
-            {ARCH[arch].short}
-          </span>
+      <div className={cx('mb-2 items-center lg:grid lg:min-h-10 lg:border lg:border-transparent', COLUMNS)}>
+        <h2 className="text-15 font-bold tracking-tight text-ink">서비스 선택</h2>
+        <span aria-hidden className="hidden text-center text-xs font-bold whitespace-nowrap text-simple-ink lg:block">
+          {ARCH.simple.short}
+        </span>
+        <span aria-hidden className="hidden text-center text-xs font-bold whitespace-nowrap text-agile lg:block">
+          {ARCH.agile.short}
+        </span>
+      </div>
+
+      <ul
+        ref={listRef}
+        aria-label="비교할 서비스"
+        className="scroll-none -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:gap-2 lg:overflow-visible lg:p-0"
+      >
+        {NODE_ORDER.map((nodeId) => (
+          <li key={nodeId} className="shrink-0">
+            <RailItem
+              nodeId={nodeId}
+              snapshot={snapshot}
+              active={nodeId === selected}
+              onSelect={onSelect}
+            />
+          </li>
         ))}
-      </div>
-
-      <div className="lg:overflow-hidden lg:rounded-xl lg:border lg:border-edge lg:bg-surface">
-        <div aria-hidden className="hidden grid-cols-[minmax(0,1fr)_92px_102px] text-xs font-bold lg:grid">
-          <span className="bg-surface px-3 py-2.5 text-muted">서비스</span>
-          <span className="bg-simple-wash py-2.5 text-center text-simple-ink">
-            {ARCH.simple.short}
-          </span>
-          <span className="bg-agile-wash py-2.5 text-center text-agile-ink">
-            {ARCH.agile.short}
-          </span>
-        </div>
-
-        <ul
-          ref={listRef}
-          aria-label="비교할 서비스"
-          className="scroll-none -mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:-mx-6 sm:px-6 lg:mx-0 lg:block lg:overflow-visible lg:p-0"
-        >
-          {NODE_ORDER.map((nodeId) => (
-            <li key={nodeId} className="shrink-0 lg:border-t lg:border-line">
-              <RailItem
-                nodeId={nodeId}
-                snapshot={snapshot}
-                active={nodeId === selected}
-                onSelect={onSelect}
-              />
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <dl className="mt-3 hidden space-y-1.5 px-1 text-13 text-soft lg:block">
-        <div className="flex items-baseline gap-2">
-          <dt className="w-[92px] shrink-0 font-semibold text-edit">주황색</dt>
-          <dd>서비스를 직접 고쳐야 합니다</dd>
-        </div>
-        <div className="flex items-baseline gap-2">
-          <dt className="w-[92px] shrink-0 font-semibold text-agile-ink">중앙 정책만</dt>
-          <dd>서비스는 두고 중앙 파일만 바꿉니다</dd>
-        </div>
-        <div className="flex items-baseline gap-2">
-          <dt className="w-[92px] shrink-0 font-semibold text-ink">양쪽 모두 필요</dt>
-          <dd>어느 쪽을 골라도 해야 합니다</dd>
-        </div>
-      </dl>
+      </ul>
     </aside>
   );
 }
@@ -97,7 +74,6 @@ function RailItem({
   const { short, icon: Icon } = NODE[nodeId];
   const simple = statusOf(snapshot, nodeId, 'simple');
   const agile = statusOf(snapshot, nodeId, 'agile');
-  const shared = simple.kind === 'shared';
 
   return (
     <button
@@ -105,45 +81,67 @@ function RailItem({
       aria-current={active}
       onClick={() => onSelect(nodeId)}
       className={cx(
-        'group relative grid w-[196px] grid-cols-2 overflow-hidden rounded-lg border bg-surface text-left lg:w-full lg:grid-cols-[minmax(0,1fr)_92px_102px] lg:rounded-none lg:border-0',
-        active ? 'border-navy' : 'border-edge',
+        'group grid h-full w-[204px] grid-cols-[minmax(0,1fr)_16px] items-center gap-y-1 rounded-xl border px-3 py-2.5 text-left transition-colors lg:min-h-14 lg:w-full',
+        COLUMNS,
+        active
+          ? 'border-navy bg-navy text-white shadow-md shadow-navy/25'
+          : 'border-edge bg-surface text-ink hover:border-agile hover:bg-agile-wash',
       )}
     >
-      <span
-        className={cx(
-          'col-span-2 flex items-center gap-2 px-3 py-2 text-sm font-semibold transition-colors lg:col-span-1 lg:py-[17px]',
-          active ? 'bg-navy text-white' : 'text-ink group-hover:bg-wash',
-        )}
-      >
+      <span className="flex min-w-0 items-center gap-2 text-sm font-bold tracking-tight whitespace-nowrap">
         <Icon
           aria-hidden
-          className={cx('size-4 shrink-0', active ? 'text-white' : 'text-muted')}
+          className={cx('size-4 shrink-0', active ? 'text-white' : 'text-muted group-hover:text-agile')}
           strokeWidth={2}
         />
         {short}
       </span>
-      {shared ? (
-        <span className="col-span-2 grid place-items-center bg-wash py-1.5">
-          <StatusChip kind="shared">{simple.short}</StatusChip>
+      <ChevronRight
+        aria-hidden
+        className={cx(
+          'size-4 transition-transform group-hover:translate-x-0.5 lg:order-last',
+          active ? 'text-white' : 'text-muted group-hover:text-agile',
+        )}
+        strokeWidth={2.5}
+      />
+      {simple.kind === 'shared' ? (
+        <span className="col-span-2 self-start lg:self-center lg:text-center">
+          <StatusText status={simple} active={active} />
         </span>
       ) : (
         <>
-          <span className="grid place-items-center bg-simple-wash/60 py-1.5">
-            <span className="sr-only">{ARCH.simple.short}: </span>
-            <StatusChip kind={simple.kind}>{simple.short}</StatusChip>
-          </span>
-          <span className="grid place-items-center bg-agile-wash/60 py-1.5">
-            <span className="sr-only">{ARCH.agile.short}: </span>
-            <StatusChip kind={agile.kind}>{agile.short}</StatusChip>
-          </span>
+          <ArchStatus arch="simple" status={simple} active={active} />
+          <ArchStatus arch="agile" status={agile} active={active} />
         </>
       )}
-      {active && (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-0 hidden border-2 border-navy lg:block"
-        />
-      )}
     </button>
+  );
+}
+
+/** 좁은 화면에는 제목 줄이 없으므로 어느 방식의 상태인지 줄마다 적는다. */
+function ArchStatus({ arch, status, active }: { arch: Arch; status: Status; active: boolean }) {
+  return (
+    <span className="col-span-2 flex items-center justify-between gap-2 lg:col-span-1 lg:justify-center">
+      <span className={cx('text-xs whitespace-nowrap lg:sr-only', active ? 'text-white/85' : 'text-soft')}>
+        {ARCH[arch].short}
+      </span>
+      <StatusText status={status} active={active} />
+    </span>
+  );
+}
+
+/** 주황은 고칠 곳에만, 파랑은 중앙 정책만 바꾸는 곳에만 쓴다. 나머지는 색을 뺀다. */
+const TONE: Record<StatusKind, { idle: string; active: string }> = {
+  edit: { idle: 'font-bold text-edit', active: 'font-bold text-[#ffb877]' },
+  central: { idle: 'font-bold text-agile', active: 'font-bold text-[#a9cdfb]' },
+  same: { idle: 'font-medium text-muted', active: 'font-medium text-navy-soft' },
+  shared: { idle: 'font-medium text-muted', active: 'font-medium text-navy-soft' },
+};
+
+function StatusText({ status, active }: { status: Status; active: boolean }) {
+  return (
+    <span className={cx('text-13 whitespace-nowrap', TONE[status.kind][active ? 'active' : 'idle'])}>
+      {status.short}
+    </span>
   );
 }

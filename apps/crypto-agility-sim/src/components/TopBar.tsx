@@ -118,13 +118,12 @@ export function ConclusionStrip({ meta, snapshot }: { meta: PhaseMeta; snapshot:
   const copy = PHASE_COPY[meta.phase];
   return (
     <section aria-label="이 단계의 결론" className="bg-navy text-white">
-      <div className="mx-auto grid max-w-[1480px] grid-cols-2 gap-x-4 gap-y-3 px-4 pt-2 pb-4 sm:px-6 lg:grid-cols-[320px_minmax(0,1fr)_minmax(0,1fr)] lg:border-t lg:border-navy-line lg:py-3 short:py-2">
+      <div className="mx-auto grid max-w-[1480px] grid-cols-2 gap-x-4 gap-y-3 px-4 pt-2 pb-4 sm:px-6 lg:grid-cols-[320px_minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:border-t lg:border-navy-line lg:py-3 short:py-2">
         <div className="col-span-2 lg:col-span-1">
-          <p className="text-lg leading-7 font-bold tracking-tight">{copy.event}</p>
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-white/90">
-            {copy.title}
+          <h2 className="flex items-center gap-2 text-lg leading-7 font-bold tracking-tight">
+            {copy.event}
             {meta.isAssumption && (
-              <span className="rounded border border-dashed border-navy-soft/70 px-1.5 text-2xs leading-[18px] font-medium text-navy-soft">
+              <span className="rounded border border-dashed border-navy-soft/70 px-1.5 text-2xs leading-[18px] font-medium tracking-normal whitespace-nowrap text-navy-soft">
                 {meta.assumptionBadge ?? '가정 시나리오'}
               </span>
             )}
@@ -144,11 +143,11 @@ function ConclusionCell({ arch, snapshot }: { arch: Arch; snapshot: PhaseSnapsho
   return (
     <div
       className={cx(
-        'min-w-0 lg:self-center lg:pl-4',
+        'min-w-0 lg:pl-4',
         edited.length > 0 ? '[--count:#ffb877]' : '[--count:#a9cdfb]',
       )}
     >
-      <p className="text-xs font-medium text-navy-soft">{ARCH[arch].short}했을 때</p>
+      <p className="text-13 font-semibold text-navy-soft">{ARCH[arch].short}</p>
       <p className="flex flex-wrap items-baseline gap-x-2.5 text-lg leading-7 font-bold tracking-tight sm:text-[22px] sm:leading-8">
         <span>
           {lead.split(/(\d+곳)/u).map((part, index) =>

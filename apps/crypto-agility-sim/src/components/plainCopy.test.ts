@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { simulatorEngine } from '../engine';
 import type { NodeId, Phase } from '../types/simulator';
 import { changedLineCount } from './diff';
-import { codeBlocks, conclude, isSharedNode, placeOf, statusOf } from './plainCopy';
+import { codeBlocks, conclude, isSharedNode, placeOf, reasonOf, statusOf } from './plainCopy';
 
 const PHASES: Phase[] = [0, 1, 2, 3];
 const snapshots = PHASES.map((phase) => simulatorEngine.getSnapshot(phase));
@@ -45,6 +45,19 @@ describe('화면 문구가 엔진 데이터와 일치하는지', () => {
           expect(place.service.changed, `${phase}/${id}/${arch}`).toBe(service > 0);
           if (place.center) expect(place.center.changed, `${phase}/${id}/${arch}`).toBe(center > 0);
         }
+      }
+    }
+  });
+
+  it('구조 덕분에 고치지 않은 곳에만 그 이유를 붙인다', () => {
+    for (const phase of PHASES) {
+      for (const id of nodeIds.filter((node) => !isSharedNode(node))) {
+        const simple = statusOf(snapshots[phase], id, 'simple').kind;
+        const agile = statusOf(snapshots[phase], id, 'agile').kind;
+        const reason = reasonOf(snapshots[phase], id);
+        if (agile === 'edit') expect(reason, `${phase}/${id}`).toBeUndefined();
+        else if (simple === 'edit') expect(reason, `${phase}/${id}`).toMatch(/덕분$/u);
+        else expect(reason, `${phase}/${id}`).toBe('이번엔 양쪽 같음');
       }
     }
   });

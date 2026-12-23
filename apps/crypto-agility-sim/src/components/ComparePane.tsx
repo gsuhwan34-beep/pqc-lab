@@ -3,7 +3,14 @@ import type { Arch, NodeId, PhaseSnapshot } from '../types/simulator';
 import { CodeCard } from './CodeCard';
 import { PlaceDiagram } from './PlaceDiagram';
 import { SizeSection, useLimitControls, type LimitControls } from './SizeSection';
-import { codeBlocks, explain, isSharedNode, sharedHeadline, statusOf } from './plainCopy';
+import {
+  codeBlocks,
+  explain,
+  isSharedNode,
+  reasonOf,
+  sharedHeadline,
+  statusOf,
+} from './plainCopy';
 import { ARCH, ARCHS, NODE, cx } from './theme';
 import { ArchSwatch, StatusChip } from './ui';
 
@@ -60,6 +67,7 @@ function Column({
 }: ComparePaneProps & { arch: Arch; limits: LimitControls }) {
   const { phase } = snapshot;
   const status = statusOf(snapshot, nodeId, arch);
+  const reason = arch === 'agile' ? reasonOf(snapshot, nodeId) : undefined;
   return (
     <article
       className={cx(
@@ -68,9 +76,12 @@ function Column({
       )}
     >
       <ArchHead arch={arch}>
-        <StatusChip kind={status.kind} size="lg">
-          {status.badge}
-        </StatusChip>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-13 font-bold whitespace-nowrap">
+          {reason}
+          <StatusChip kind={status.kind} size="lg">
+            {status.badge}
+          </StatusChip>
+        </p>
       </ArchHead>
       <div className="px-4 pt-4 short:pt-3">
         <PlaceDiagram phase={phase} nodeId={nodeId} arch={arch} />
@@ -188,8 +199,8 @@ function SharedPane({
           </dl>
           <div className="border-t border-line bg-surface/80 px-3.5 py-2.5 text-xs leading-5 text-muted">
             {isHsm
-              ? '장비·키 교체 자체는 양쪽 모두 필요합니다. 다만 암호 계층을 분리해 두면 장비 연동 변경이 위쪽 서비스 코드로 번지는 것을 줄일 수 있습니다.'
-              : '단말·앱 업데이트 자체는 양쪽 모두 필요합니다. 서버 쪽 암호 계층 분리는 서비스 코드 재배포를 줄이는 역할입니다.'}
+              ? '장비·키 교체 자체는 양쪽 모두 필요합니다. 다만 암호 호출을 분리해 두면 장비 연동 변경이 위쪽 서비스 코드로 번지는 것을 줄일 수 있습니다.'
+              : '단말·앱 업데이트 자체는 양쪽 모두 필요합니다. 서버 쪽 호출 분리는 서비스 코드 재배포를 줄이는 역할입니다.'}
           </div>
         </div>
 
