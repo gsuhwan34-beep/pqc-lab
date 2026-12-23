@@ -103,8 +103,8 @@ const sources = {
     type: 'assumption',
   },
   'rollout-model': {
-    claim: '직접 서명을 검증하는 외부 앱과 서명용 HSM을 가정합니다. 새 알고리즘을 지원하지 않으면 두 구조 모두 앱·펌웨어 갱신이 필요합니다.',
-    sourceLabel: '배포 가정 · HSM 및 구형 단말 지원 범위',
+    claim: '최신 HSM은 펌웨어 지원 사례가 있으나 구형은 물리 장비 교체가 필요할 수 있고, 클라우드 KMS는 사업자 지원을 확인해야 합니다. 기존 키는 변환 불가해 새 키쌍 생성·공개키 배포가 필요하며, 국산 암호는 제조사·KMS 지원 범위와 KCMVP 검증 일정(2026년 9월 후보군·일정 공지)을 별도 확인합니다.',
+    sourceLabel: '배포 가정 · HSM·KMS 장비 및 구형 단말 지원 범위',
     type: 'assumption',
   },
   'dual-policy': {
@@ -113,8 +113,8 @@ const sources = {
     type: 'assumption',
   },
   'emergency-policy': {
-    claim: 'ML-DSA-65에서 SLH-DSA-SHA2-192s로 전환하는 가상 훈련입니다. 전송 크기는 기존 JWS와 같은 인코딩을 가정합니다.',
-    sourceLabel: '가정 시나리오 · 서명 프로필 교체 훈련',
+    claim: 'ML-DSA-65 특정 구현에 한정된 결함을 가정해 SLH-DSA-SHA2-192s로 전환하는 가상 훈련입니다. 격자 기반 암호 전반의 문제라면 HAETAE와 TLS의 ML-KEM도 재평가해야 하며, SLH-DSA는 속도 우선 변형(192f, 35,664 B) 대비 서명 지연이 커 실제 HSM·서버 성능 검증이 선행되어야 합니다.',
+    sourceLabel: '가정 시나리오 · 서명 프로필 교체 훈련 (구현 결함·성능 조건)',
     type: 'assumption',
   },
 } satisfies Record<string, Omit<Evidence, 'id'>>;

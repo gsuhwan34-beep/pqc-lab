@@ -41,7 +41,7 @@ function sharedHistory(node: 'client' | 'hsm'): History {
 const edge = file('gateway/edge.conf', 'nginx');
 const tls = file('crypto/tls.conf', 'nginx');
 const tlsConfig = (phase: Phase) => `ssl_protocols TLSv1.3;
-ssl_conf_command Groups ${tlsGroupFor(phase)};`;
+ssl_conf_command Groups ${phase === 0 ? 'X25519' : 'X25519MLKEM768:X25519'};`;
 const forwardBearer = `auth_request /session;
 auth_request_set $token $upstream_http_authorization;
 proxy_set_header Authorization $token;`;
@@ -56,7 +56,7 @@ const gateway: History = {
     edge('TLS 그룹을 로컬 설정에 지정하고 인증 서브요청에서 받은 토큰을 전달합니다.',
       `${tlsConfig(0)}
 ${forwardBearer}`),
-    edge('지원하는 TLS 라이브러리가 있으면 게이트웨이는 설정을 바꿔 하이브리드 그룹을 선택할 수 있습니다.', hybridEdge),
+    edge('하이브리드 그룹과 기존 X25519 폴백을 함께 둡니다. 구형 단말은 X25519로 접속되지만 양자내성 보호는 받지 못하며, 기본 proxy_buffer_size(4 KB) 환경에서는 큰 인증 응답 헤더 버퍼도 함께 점검해야 합니다.', hybridEdge),
     edge('응용 계층의 서명 프로필을 추가해도 TLS 그룹은 바뀌지 않습니다.', hybridEdge),
     edge('내부 헤더 한도 때문에 인증 서비스가 확인한 세션 참조를 전달합니다. 이를 읽는 API도 함께 전환합니다.',
       `${tlsConfig(3)}
@@ -66,7 +66,7 @@ ${forwardReference}`),
     edge('TLS 설정을 공통 파일로 옮기고 인증 서비스와 API 사이에 세션 참조를 사용합니다.',
       `include crypto/tls.conf;
 ${forwardReference}`),
-    tls('공통 TLS 설정만 바꿉니다. 중간 장비의 TCP 분할 수신과 단말 지원은 별도 확인 대상입니다.',
+    tls('공통 TLS 설정에 하이브리드 그룹과 X25519 폴백을 함께 지정합니다. 구형 단말은 기존 방식으로 접속되지만 양자내성 보호는 받지 못하며, TCP 분할 수신과 단말 지원은 별도 확인 대상입니다.',
       tlsConfig(1), tlsConfig(0)),
     tls('새 서명은 중앙 암호 계층에서 선택하므로 TLS 설정은 유지합니다.', tlsConfig(2)),
     tls('서명이 커져도 내부 헤더에는 세션 참조만 담깁니다. TLS 그룹도 그대로입니다.', tlsConfig(3)),
@@ -116,7 +116,7 @@ const signed = await signJws(claims, 'ML-DSA-65', key);
 ${writeSession}`),
     issue('신뢰한 발급 프로필에 따라 서명기를 선택합니다. KpqC 이름은 예시 모듈의 식별자입니다.',
       issueWithProfiles('mlDsa65')),
-    issue('가상 교체 훈련입니다. 발급 코드에 고정된 기본 서명기를 바꾸고 서비스 배포를 거칩니다.',
+    issue('ML-DSA-65 특정 구현 결함을 가정한 훈련입니다. 발급 코드에 고정된 서명기를 바꾸고 재배포하며, SLH-DSA의 실제 서명 지연과 기존 토큰 유예·폐기 정책도 함께 검증해야 합니다.',
       issueWithProfiles('slhDsa192s')),
   ],
   agile: [
@@ -128,7 +128,7 @@ ${writeSession}`),
       signingPolicy(1), signingPolicy(0)),
     policy('허용된 발급자와 키에 연결할 서명 프로필을 추가합니다. 알고리즘 선택은 중앙에서 관리합니다.',
       signingPolicy(2)),
-    policy('CBOM에서 의존성을 확인하고 기본 서명 프로필을 교체합니다. 새 키와 공급자 지원이 필요합니다.',
+    policy('CBOM에서 의존성을 확인하고 중앙 정책의 기본 서명 프로필을 교체합니다. 새 키와 공급자 지원, SLH-DSA 서명 지연 성능 및 기존 토큰 처리 정책 검증은 양쪽 모두 필요합니다.',
       signingPolicy(3)),
   ],
 };

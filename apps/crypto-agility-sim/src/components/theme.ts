@@ -36,15 +36,18 @@ export const NODE: Record<NodeId, { short: string; icon: LucideIcon }> = {
 
 /** 차이가 큰 서비스부터, 두 방식이 같은 항목은 마지막에 둔다. */
 export const NODE_ORDER: readonly NodeId[] = [
-  'api',
   'auth',
+  'api',
   'storage',
   'gateway',
   'client',
   'hsm',
 ];
 
-export const CHECKPOINT: Record<AgilityPillar, string> = {
+/** 서비스를 직접 고르기 전까지 단계마다 먼저 여는 서비스. 짐을 나르는 차이가 바로 보이는 곳이다. */
+export const DEFAULT_NODE: Record<Phase, NodeId> = { 0: 'auth', 1: 'auth', 2: 'auth', 3: 'api' };
+
+export const CHECKPOINT:Record<AgilityPillar, string> = {
   abstraction: '서비스 코드가 알고리즘 이름 대신 공통 인터페이스만 호출하는가',
   variableSizing: '서명·키를 담는 컬럼과 토큰 형식에 고정 길이가 남아 있지 않은가',
   dualVersioning: '저장된 서명마다 alg_id와 키 버전이 있고 두 알고리즘을 함께 검증할 수 있는가',

@@ -46,11 +46,11 @@ export const phases: (PhaseMeta & { evidenceIds: EvidenceId[] })[] = [
   },
   {
     phase: 3, shortLabel: '긴급 교체', title: '긴급 알고리즘 교체', actionLabel: '최종 요약 보기',
-    triggerContext: '예상 밖의 분석 결과로 서명 알고리즘을 긴급 교체해야 한다면 어느 서비스까지 다시 배포해야 할까요?',
-    summary: 'ML-DSA-65를 SLH-DSA-SHA2-192s로 바꾸는 가상 훈련입니다. KpqC 병행은 유지합니다.',
+    triggerContext: '예상 밖의 구현 결함으로 서명 알고리즘을 긴급 교체해야 한다면 어느 서비스까지 다시 배포해야 할까요?',
+    summary: 'ML-DSA-65 특정 구현 결함을 가정해 SLH-DSA-SHA2-192s로 교체하는 훈련입니다. 격자 기반 전반의 문제라면 HAETAE·ML-KEM도 함께 재평가해야 하며, SLH-DSA는 서명 지연 성능 검증이 선행되어야 합니다.',
     isAssumption: true,
     assumptionBadge: '가정 시나리오',
-    referenceNote: '2022년 SIKE 후보에 대한 고전 컴퓨터 공격은 실제 사례입니다. ML-DSA-65 교체는 훈련용 가정입니다.',
+    referenceNote: '2022년 SIKE 고전 해독은 실제 사례이며, ML-DSA-65 특정 구현 결함 교체는 훈련용 가정입니다.',
     evidenceIds: ['emergency-policy', 'sike-2022', 'fips-205', 'kpqc-selection', 'dual-policy', ...pqcSources],
   },
 ];
@@ -91,7 +91,7 @@ export const responses: Record<Arch, Record<Phase, Response>> = {
     },
     {
       responseProfile: 'CBOM으로 영향 범위를 찾고 업무 코드 수정 없이 중앙 정책·공급자와 서명 키를 긴급 전환합니다.',
-      bottleneck: '대체 공급자 검증과 HSM 펌웨어 적용, 구형 클라이언트 갱신은 여전히 필요합니다.',
+      bottleneck: '대체 서명(SLH-DSA)의 실제 HSM·서버 지연/처리량 검증, 장비·키 준비, 구형 클라이언트 갱신은 양쪽 모두 필요합니다.',
     },
   ],
 };
@@ -122,9 +122,9 @@ const client: Timeline = [
 ];
 const hsm: Timeline = [
   effect('unchanged', '기존 HSM의 키와 서명 기능을 사용합니다.', 'RSA-2048 · ECDSA P-256'),
-  effect('shared_infra', 'ML-DSA-65를 지원하는 HSM 펌웨어와 키를 준비해야 합니다.', 'sign: ML-DSA-65'),
-  effect('shared_infra', 'HSM 공급사의 KpqC 서명 지원과 알고리즘별 키 사용 권한을 확인합니다.', 'sign: ML-DSA-65 + KpqC'),
-  effect('shared_infra', '대체 서명을 지원하는 펌웨어와 키를 검증하고 이전 키의 신규 서명을 중단합니다.', 'sign: SLH-DSA + KpqC'),
+  effect('shared_infra', '최신 기종 펌웨어 또는 구형 HSM 물리 교체·클라우드 KMS 지원을 확인하고 새 키쌍을 생성합니다.', 'sign: ML-DSA-65'),
+  effect('shared_infra', '제조사·KMS의 국산 암호 지원 범위와 KCMVP 검증 일정을 별도 확인하고 키를 준비합니다.', 'sign: ML-DSA-65 + KpqC'),
+  effect('shared_infra', '대체 서명 장비·펌웨어 지원과 실제 서명 지연(성능)을 검증하고 새 키쌍으로 전환합니다.', 'sign: SLH-DSA + KpqC'),
 ];
 
 const direct: Record<NodeId, Timeline> = {
@@ -219,10 +219,10 @@ export function nodeStates(phase: Phase, arch: Arch, checks: SizeCheck[]): Recor
       const hardware = nodeId === 'hsm';
       constraints.push({
         id: `p${phase}-${nodeId}`,
-        label: hardware ? 'HSM 펌웨어 지원' : '구형 클라이언트 호환성',
+        label: hardware ? 'HSM 펌웨어·장비 및 키 교체' : '구형 클라이언트 호환성',
         detail: hardware
-          ? '장비가 지원하지 않는 연산은 중앙 정책으로 추가할 수 없습니다. 공급사 펌웨어와 키 지원이 필요합니다.'
-          : '외부 단말의 TLS·서명 모듈이 새 알고리즘을 지원하지 않으면 단말 업데이트가 필요합니다.',
+          ? '최신 기종은 펌웨어로 지원되기도 하나 구형은 물리 장비 교체가 필요할 수 있으며, 기존 키는 변환할 수 없어 새 키쌍 생성·공개키 배포가 필요합니다. 국산 암호는 제조사·KMS 지원과 KCMVP 검증 일정을 별도 확인해야 합니다.'
+          : '웹 브라우저의 TLS 지원 여부와 모바일 앱의 모듈 추가·스토어 심사·구버전 병행 기간이 필요합니다.',
         appliesToBoth: true,
       });
     }

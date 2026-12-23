@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
-/* 세로가 낮은 노트북 화면. 간격을 줄여 비교 화면이 스크롤 없이 한눈에 들어오게 한다. */
-@custom-variant short (@media (min-width: 64rem) and (max-height: 860px));
+/* 세로가 낮은 노트북·일반 모니터 화면. 간격을 줄여 비교 화면이 한눈에 들어오게 한다. */
+@custom-variant short (@media (min-width: 64rem) and (max-height: 980px));
 
 @theme {
   --font-sans:
@@ -47,8 +47,12 @@
   --color-edit-line: #f0b27c;
   --color-edit-mark: #ffd2a3;
 
-  /* 한도를 넘은 곳 */
-  --color-breach: #c22a2a;
+  /* 짐(서명). 두 구조에서 언제나 같은 색을 쓴다 */
+  --color-cargo: #0c6e69;
+  --color-cargo-wash: #e0f1ef;
+
+  /* 한도 밖으로 넘친 짐 */
+  --color-spill: #cb5509;
 
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;

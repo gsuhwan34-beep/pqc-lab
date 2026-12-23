@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { ComparePane } from './components/ComparePane';
+import { CoverScreen } from './components/CoverScreen';
+import { NextBar } from './components/NextBar';
 import { ServiceRail } from './components/ServiceRail';
 import { SummarySheet } from './components/SummarySheet';
 import { ConclusionStrip, TopBar } from './components/TopBar';
-import { PHASES, SUMMARY_STAGE, type Stage } from './components/theme';
+import { DEFAULT_NODE, PHASES, SUMMARY_STAGE, type Stage } from './components/theme';
 import { simulatorEngine } from './engine';
 import type { Evidence, NodeId } from './types/simulator';
 
@@ -13,11 +15,12 @@ const snapshots = PHASES.map((phase) => simulatorEngine.getSnapshot(phase));
 const allEvidence = simulatorEngine.getAllEvidence();
 
 export default function App() {
-  // 두 방식의 차이가 바로 보이는 첫 전환에서 시작한다. 준비 비용은 탭으로 언제든 볼 수 있다.
-  const [stage, setStage] = useState<Stage>(1);
-  const [nodeId, setNodeId] = useState<NodeId>('api');
+  const [screen, setScreen] = useState<Stage | 'cover'>('cover');
+  const [visited, setVisited] = useState<ReadonlySet<Stage>>(new Set());
+  /** 사용자가 직접 고른 서비스. 고르기 전에는 단계마다 차이가 가장 잘 보이는 서비스를 연다. */
+  const [picked, setPicked] = useState<NodeId | null>(null);
 
-  const meta = stage === SUMMARY_STAGE ? undefined : phases[stage];
+  const meta = screen === 'cover' || screen === SUMMARY_STAGE ? undefined : phases[screen];
   const evidence = useMemo(
     () =>
       meta
@@ -29,14 +32,40 @@ export default function App() {
   );
 
   const goTo = (next: Stage) => {
-    // 비교 화면끼리는 보던 위치를 유지하고, 요약을 드나들 때만 맨 위에서 시작한다.
-    if ((next === SUMMARY_STAGE) !== (stage === SUMMARY_STAGE)) window.scrollTo({ top: 0 });
-    setStage(next);
+    // 준비에서 첫 전환으로 넘어갈 때는 쿠키가 넘치는 인증·서명부터 보여준다.
+    if (screen === 0 && next === 1) setPicked(null);
+    setVisited((prev) => new Set(prev).add(next));
+    setScreen(next);
+  };
+  /** 이야기를 따라 넘어갈 때는 새 상황 제목이 보이도록 맨 위에서 시작한다. */
+  const openFromTop = (next: Stage) => {
+    window.scrollTo({ top: 0 });
+    goTo(next);
   };
 
+  if (screen === 'cover') {
+    return (
+      <CoverScreen onStart={() => openFromTop(0)} onSummary={() => openFromTop(SUMMARY_STAGE)} />
+    );
+  }
+
+  const nodeId = picked ?? DEFAULT_NODE[meta?.phase ?? 0];
   return (
     <div className="flex min-h-dvh flex-col">
-      <TopBar stage={stage} onSelect={goTo} evidence={evidence} note={meta?.referenceNote} />
+      <TopBar
+        stage={screen}
+        visited={visited}
+        // 비교 화면끼리는 보던 위치를 유지하고, 요약을 드나들 때만 맨 위에서 시작한다.
+        onSelect={(next) =>
+          (next === SUMMARY_STAGE) === (screen === SUMMARY_STAGE) ? goTo(next) : openFromTop(next)
+        }
+        onHome={() => {
+          window.scrollTo({ top: 0 });
+          setScreen('cover');
+        }}
+        evidence={evidence}
+        note={meta?.referenceNote}
+      />
       {meta ? (
         <>
           <ConclusionStrip meta={meta} snapshot={snapshots[meta.phase]} />
@@ -44,10 +73,15 @@ export default function App() {
             <ServiceRail
               snapshot={snapshots[meta.phase]}
               selected={nodeId}
-              onSelect={setNodeId}
+              onSelect={setPicked}
             />
-            <ComparePane snapshot={snapshots[meta.phase]} nodeId={nodeId} />
+            <ComparePane
+              key={`${meta.phase}-${nodeId}`}
+              snapshot={snapshots[meta.phase]}
+              nodeId={nodeId}
+            />
           </main>
+          <NextBar phase={meta.phase} onGo={openFromTop} />
         </>
       ) : (
         <SummarySheet snapshots={snapshots} phases={phases} nodes={nodes} evidence={allEvidence} />

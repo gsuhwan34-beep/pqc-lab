@@ -9,26 +9,51 @@ import { diffLines, type DiffLine } from './diff';
 
 /* ── 단계 ─────────────────────────────────────────────── */
 
-export const PHASE_COPY: Record<Phase, { tab: string; title: string; what: string }> = {
+export interface PhaseCopy {
+  /** 상단 경로에 쓰는 가장 짧은 이름 */
+  step: string;
+  /** 문장 안에서 단계를 가리킬 때 쓰는 이름 */
+  tab: string;
+  /** 이 단계에서 벌어진 일 */
+  event: string;
+  title: string;
+  what: string;
+  /** 다음에 벌어질 일을 알려 주는 버튼 */
+  next: string;
+}
+
+export const PHASE_COPY: Record<Phase, PhaseCopy> = {
   0: {
-    tab: '미리 드는 준비 비용',
+    step: '준비',
+    tab: '준비',
+    event: '교체에 대비해 미리 나눠 둘까?',
     title: '미리 드는 준비 비용',
     what: '오른쪽 구조를 만드느라 처음 한 번 드는 일입니다.',
+    next: '다음 상황: 새 표준(NIST PQC) 도입',
   },
   1: {
+    step: 'NIST',
     tab: 'NIST PQC',
+    event: '새 표준이 나왔다',
     title: 'NIST PQC 전환',
     what: '양자컴퓨터에 대비한 미국 표준 암호로 바꿉니다.',
+    next: '다음 상황: 국산 암호(KpqC)도 추가',
   },
   2: {
+    step: 'KpqC',
     tab: 'KpqC 병행',
+    event: '국산 암호도 함께 써야 한다',
     title: 'KpqC 병행 지원',
     what: '국산 서명(HAETAE·AIMer)도 함께 쓰게 합니다.',
+    next: '다음 상황: 긴급 교체 가정',
   },
   3: {
+    step: '긴급 교체',
     tab: '긴급 교체',
+    event: '방금 바꾼 서명을 급히 또 바꿔야 한다면?',
     title: '긴급 알고리즘 교체',
-    what: '쓰던 서명에 문제가 생겼다고 가정해 급히 바꿉니다.',
+    what: 'ML-DSA-65 구현 결함을 가정해 교체합니다. 격자 기반 전반의 문제라면 HAETAE·ML-KEM도 재검토해야 합니다.',
+    next: '최종 요약 보기',
   },
 };
 
