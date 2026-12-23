@@ -96,8 +96,20 @@ ol {
   line-height: 1.35;
 }
 
+/* 첫 문장은 두 줄이라 한 단계 작게 쓴다. */
+.line[data-phase='steady'] .headline,
+.intro {
+  font-size: 20px;
+  line-height: 1.5;
+}
+
 .headline > span {
   display: inline-block;
+}
+
+.line[data-phase='steady'] .headline > span,
+.intro > span {
+  display: block;
 }
 
 .headline .mark {
@@ -301,6 +313,16 @@ a.button {
   flex-wrap: wrap;
 }
 
+/* 끝 화면의 두 버튼이 휴대폰에서도 한 줄에 놓이게 한다. */
+@media (max-width: 429px) {
+  .button.quiet,
+  .button.light {
+    gap: 6px;
+    padding-inline: 12px;
+    font-size: 15px;
+  }
+}
+
 @media (max-width: 359px) {
   .actions {
     flex-wrap: wrap;
@@ -320,6 +342,11 @@ a.button {
 
   .headline {
     font-size: clamp(30px, 4.6vh, 46px);
+  }
+
+  .line[data-phase='steady'] .headline,
+  .intro {
+    font-size: clamp(24px, 3.5vh, 36px);
   }
 
   .button {

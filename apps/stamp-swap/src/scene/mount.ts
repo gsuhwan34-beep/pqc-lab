@@ -19,6 +19,8 @@ export interface SceneOptions {
   mode: SceneMode;
   /** still에서 그릴 순간. 기본은 during */
   at?: StillMoment | number;
+  /** 붙인 뒤 도장에 금이 가기까지의 초. 첫 문장을 읽을 시간에 맞춘다. 기본은 1.8 */
+  crackAt?: number;
   /** 장면의 단계가 바뀔 때마다. 붙인 직후에도 한 번 부른다. */
   onPhase?: (phase: Phase) => void;
   /** 매 프레임, 교체 이야기의 진행 정도 0→1 */
@@ -39,7 +41,7 @@ export interface SceneHandle {
 const LONGEST_STEP = 0.1;
 
 export function mountScene(el: HTMLElement, options: SceneOptions): SceneHandle {
-  const { mode, onPhase, onProgress } = options;
+  const { mode, crackAt, onPhase, onProgress } = options;
   const root = document.createElement('div');
   root.className = 'ss-scene';
   const stage = document.createElement('div');
@@ -97,7 +99,7 @@ export function mountScene(el: HTMLElement, options: SceneOptions): SceneHandle 
     };
   }
 
-  const clock = createClock({ loop: mode === 'loop' });
+  const clock = createClock({ loop: mode === 'loop', crackAt });
   let shown: Phase | null = null;
   let last: number | null = null;
   let request = 0;

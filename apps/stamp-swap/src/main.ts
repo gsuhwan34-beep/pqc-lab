@@ -1,5 +1,5 @@
 import './style.css';
-import { APP_GIST, APP_NAME, BUTTON, HEADLINE, SHARED_WORK, plain } from './copy';
+import { APP_GIST, APP_NAME, BUTTON, HEADLINE, INTRO_TIME, SHARED_WORK, plain } from './copy';
 import { simulatorHref } from './link';
 import { mountScene, type Phase, type StillMoment } from './scene';
 import { RUN } from './scene/timeline';
@@ -57,7 +57,7 @@ function showStage({ loop = false, at }: { loop?: boolean; at?: number }): void 
         (phase) => `
         <div class="line" data-phase="${phase}">
           <p class="headline">${headline(phase)}</p>
-          ${loop ? '' : `<div class="actions">${actions(phase)}</div>`}
+          ${loop || phase === 'steady' ? '' : `<div class="actions">${actions(phase)}</div>`}
         </div>`,
       ).join('')}
     </div>
@@ -74,6 +74,7 @@ function showStage({ loop = false, at }: { loop?: boolean; at?: number }): void 
   /** 키보드로 누른 사람은 다음 버튼으로 이어 준다. 버튼이 바뀌면 초점이 사라지기 때문이다. */
   let byKeyboard = false;
   const scene = mountScene(stage, {
+    crackAt: INTRO_TIME,
     ...(at === undefined ? { mode: loop ? 'loop' : 'interactive' } : { mode: 'still', at }),
     onPhase(phase) {
       for (const line of lines) line.inert = line.dataset['phase'] !== phase;
@@ -126,10 +127,8 @@ function followScene(el: HTMLElement): { enter(): void; back(): void } {
   };
 }
 
-function actions(phase: Phase): string {
+function actions(phase: Exclude<Phase, 'steady'>): string {
   switch (phase) {
-    case 'steady':
-      return '';
     case 'cracked':
       return `<button type="button" class="button alarm" data-swap>${BUTTON.swap}</button>`;
     case 'swapping':
@@ -149,6 +148,7 @@ function showStills(): void {
   ];
   main.className = 'stills';
   main.innerHTML = `
+    <p class="headline intro">${headline('steady')}</p>
     <ol>
       ${cuts.map(({ phase }) => `<li><div class="above"><p class="headline">${headline(phase)}</p></div><div class="scene"></div></li>`).join('')}
     </ol>

@@ -8,11 +8,14 @@ import { PERIOD, RUN, idle, type Moment } from './timeline';
 export type Phase = 'steady' | 'cracked' | 'swapping' | 'done';
 export type StillMoment = 'before' | 'during' | 'after';
 
-/** 멀쩡히 도장을 찍는 모습을 먼저 보여준 뒤 금이 간다. */
+/** 멀쩡히 도장을 찍는 모습을 먼저 보여준 뒤 금이 간다. 첫 문장이 길면 붙이는 쪽에서 늦춘다. */
 export const CRACK_AT = 1.8;
 const CRACK_TIME = 0.35;
-/** 자동 반복에서 버튼을 누르는 시각과, 끝 화면을 보여주는 시간 */
-export const LOOP_CLICK = PERIOD * 3;
+/** 금이 간 것을 알아볼 시간 */
+const CRACK_READ = 1.6;
+/** 자동 반복에서 버튼을 누르는 시각. 벨트가 튀지 않게 박자에 맞춘다. */
+export const loopClickAt = (crackAt: number): number => Math.ceil((crackAt + CRACK_READ) / PERIOD) * PERIOD;
+/** 자동 반복에서 끝 화면을 보여주는 시간 */
 export const LOOP_HOLD = 3.2;
 
 /** 동작 줄이기 설정에서 보여줄 세 장면. during은 새 도장이 칸을 넘쳐 걸린 순간이다. */
@@ -33,14 +36,15 @@ export interface Clock {
   seek(t: number): void;
 }
 
-export function createClock({ loop = false }: { loop?: boolean } = {}): Clock {
+export function createClock({ loop = false, crackAt = CRACK_AT }: { loop?: boolean; crackAt?: number } = {}): Clock {
+  const loopClick = loopClickAt(crackAt);
   /** 처음 화면이 뜬 뒤 흐른 시간 */
   let waited = 0;
   let run: { t: number; click: number } | null = null;
 
   const phase = (): Phase => {
     if (run) return run.t >= RUN ? 'done' : 'swapping';
-    return waited >= CRACK_AT ? 'cracked' : 'steady';
+    return waited >= crackAt ? 'cracked' : 'steady';
   };
 
   const clock: Clock = {
@@ -52,7 +56,7 @@ export function createClock({ loop = false }: { loop?: boolean } = {}): Clock {
       return {
         t: idle(waited),
         click: null,
-        crack: Math.min(1, Math.max(0, (waited - CRACK_AT) / CRACK_TIME)),
+        crack: Math.min(1, Math.max(0, (waited - crackAt) / CRACK_TIME)),
       };
     },
     get progress() {
@@ -63,7 +67,7 @@ export function createClock({ loop = false }: { loop?: boolean } = {}): Clock {
       if (run) run.t += seconds;
       else waited += seconds;
       if (!loop) return;
-      if (!run && waited >= LOOP_CLICK) run = { t: waited - LOOP_CLICK, click: 0 };
+      if (!run && waited >= loopClick) run = { t: waited - loopClick, click: 0 };
       else if (run && run.t >= RUN + LOOP_HOLD) {
         const extra = run.t - (RUN + LOOP_HOLD);
         clock.reset();
@@ -80,7 +84,7 @@ export function createClock({ loop = false }: { loop?: boolean } = {}): Clock {
       run = null;
     },
     seek(t) {
-      waited = CRACK_AT + CRACK_TIME;
+      waited = crackAt + CRACK_TIME;
       run = { t, click: 0 };
     },
   };

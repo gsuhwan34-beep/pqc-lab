@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { AnalogyStrip } from './components/AnalogyDialog';
 import { ComparePane } from './components/ComparePane';
 import { CoverScreen } from './components/CoverScreen';
 import { NextBar } from './components/NextBar';
@@ -90,11 +91,16 @@ export default function App() {
               onSelect={setPicked}
               onReplay={() => show(meta.phase, true)}
             />
-            <ComparePane
-              key={`${meta.phase}-${nodeId}`}
-              snapshot={snapshots[meta.phase]}
-              nodeId={nodeId}
-            />
+            {/* 비교 칸은 띠가 있든 없든 남은 높이를 모두 채운다. */}
+            <div className="flex min-w-0 flex-col gap-3 short:gap-2.5 [&>section]:flex-1">
+              {/* ‘뭘 대비했다는 거지?’가 궁금해지는 ①에서만 비유를 권한다. */}
+              {meta.phase === 0 && <AnalogyStrip />}
+              <ComparePane
+                key={`${meta.phase}-${nodeId}`}
+                snapshot={snapshots[meta.phase]}
+                nodeId={nodeId}
+              />
+            </div>
           </main>
           <NextBar phase={meta.phase} onGo={followStory} />
         </>

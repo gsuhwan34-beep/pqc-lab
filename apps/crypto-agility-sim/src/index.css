@@ -126,6 +126,17 @@
     cursor: pointer;
   }
 
+  /* 창이 떠 있는 동안 뒤 화면이 굴러가거나 옆으로 밀리지 않게 한다. 비워 둔 스크롤바 자리도 배경만큼 어둡게 칠한다. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+    background: color-mix(in srgb, var(--color-ink) 70%, var(--color-canvas));
+
+    body {
+      background: var(--color-canvas);
+    }
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-agile);
     outline-offset: 2px;
