@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { simulatorEngine } from '../engine';
+import type { NodeId, Phase } from '../types/simulator';
+import { changedLineCount } from './diff';
+import { codeBlocks, conclude, isSharedNode, placeOf, statusOf } from './plainCopy';
+
+const PHASES: Phase[] = [0, 1, 2, 3];
+const snapshots = PHASES.map((phase) => simulatorEngine.getSnapshot(phase));
+const nodeIds = simulatorEngine.getNodes().map((node) => node.id);
+const changed = (phase: Phase, id: NodeId, arch: 'simple' | 'agile') =>
+  codeBlocks(phase, id, arch).map((block) => changedLineCount(block.lines));
+
+describe('화면 문구가 엔진 데이터와 일치하는지', () => {
+  it('단계별 결론', () => {
+    const lead = (phase: Phase, arch: 'simple' | 'agile') => conclude(snapshots[phase], arch).lead;
+    expect(PHASES.map((phase) => lead(phase, 'simple'))).toEqual([
+      '아직 할 일 없음', '서비스 4곳 수정', '서비스 2곳 수정', '서비스 4곳 수정',
+    ]);
+    expect(PHASES.map((phase) => lead(phase, 'agile'))).toEqual([
+      '서비스 4곳 미리 수정', '서비스 0곳 수정', '서비스 0곳 수정', '서비스 0곳 수정',
+    ]);
+    expect(conclude(snapshots[1], 'agile').centralFiles).toEqual(['crypto/tls.conf', 'crypto/policy.yaml']);
+    expect(conclude(snapshots[3], 'agile').centralFiles).toEqual(['crypto/policy.yaml']);
+  });
+
+  it('‘그대로’라고 표시한 서비스의 코드는 한 줄도 바뀌지 않는다', () => {
+    for (const phase of PHASES) {
+      for (const id of nodeIds) {
+        for (const arch of ['simple', 'agile'] as const) {
+          const { kind } = statusOf(snapshots[phase], id, arch);
+          const [service] = changed(phase, id, arch);
+          if (kind === 'same' || kind === 'central') expect(service, `${phase}/${id}/${arch}`).toBe(0);
+          if (kind === 'edit') expect(service, `${phase}/${id}/${arch}`).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  it('구조도의 강조 여부가 실제 코드 변경과 같다', () => {
+    for (const phase of PHASES) {
+      for (const id of nodeIds.filter((node) => !isSharedNode(node))) {
+        for (const arch of ['simple', 'agile'] as const) {
+          const place = placeOf(phase, id, arch)!;
+          const [service, center] = changed(phase, id, arch);
+          expect(place.service.changed, `${phase}/${id}/${arch}`).toBe(service > 0);
+          if (place.center) expect(place.center.changed, `${phase}/${id}/${arch}`).toBe(center > 0);
+        }
+      }
+    }
+  });
+
+  it('핵심 줄은 정확히 한 줄에만 붙는다', () => {
+    for (const phase of PHASES) {
+      for (const id of nodeIds) {
+        for (const block of codeBlocks(phase, id, 'agile')) {
+          if (!block.key) continue;
+          const { match } = block.key;
+          expect(block.lines.filter((line) => match.test(line.text))).toHaveLength(1);
+        }
+      }
+    }
+  });
+
+  it('양쪽 공통 항목은 두 구조의 코드가 같다', () => {
+    for (const phase of PHASES) {
+      for (const id of nodeIds.filter(isSharedNode)) {
+        expect(codeBlocks(phase, id, 'simple')).toEqual(codeBlocks(phase, id, 'agile'));
+      }
+    }
+  });
+});

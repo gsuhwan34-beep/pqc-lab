@@ -5,7 +5,7 @@ import { cx } from './theme';
 
 export const EVIDENCE_GROUPS: ReadonlyArray<{ title: string; types: Evidence['type'][] }> = [
   { title: '표준·공개 사례', types: ['standard', 'measured'] },
-  { title: '모델 가정', types: ['assumption'] },
+  { title: '이 예시에서 가정한 값', types: ['assumption'] },
 ];
 
 /** 현재 단계의 수치와 가정이 어디서 왔는지 보여주는 펼침 목록. */
@@ -32,8 +32,6 @@ export function EvidencePopover({ evidence, note }: { evidence: Evidence[]; note
     };
   }, [open]);
 
-  if (evidence.length === 0) return null;
-
   return (
     <div ref={rootRef} className="relative shrink-0">
       <button
@@ -41,38 +39,30 @@ export function EvidencePopover({ evidence, note }: { evidence: Evidence[]; note
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className={cx(
-          'inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors',
-          open
-            ? 'border-edge bg-raised text-ink'
-            : 'border-line bg-surface/70 text-soft hover:border-edge hover:text-ink',
-        )}
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-13 font-medium whitespace-nowrap text-navy-soft transition-colors hover:bg-navy-raised hover:text-white aria-expanded:bg-navy-raised aria-expanded:text-white"
       >
-        <BookOpenCheck aria-hidden className="size-3.5 text-muted" />
+        <BookOpenCheck aria-hidden className="size-4" />
         근거 출처
-        <span className="font-mono text-muted">{evidence.length}</span>
         <ChevronDown
           aria-hidden
-          className={cx('size-3 text-muted transition-transform', open && 'rotate-180')}
+          className={cx('size-3.5 transition-transform', open && 'rotate-180')}
         />
       </button>
       {open && (
-        <div className="scroll-thin absolute top-full z-30 mt-2 max-h-[min(520px,64vh)] w-[min(460px,calc(100vw-32px))] animate-rise overflow-y-auto rounded-xl border border-edge bg-[#131c2e] shadow-2xl shadow-black/70 max-sm:left-0 sm:right-0">
-          {note && (
-            <p className="border-b border-line px-4 py-3 text-xs leading-5 text-soft">{note}</p>
-          )}
+        <div className="scroll-thin absolute top-full right-0 z-50 mt-2 max-h-[min(560px,70vh)] w-[min(460px,calc(100vw-32px))] overflow-y-auto rounded-xl border border-edge bg-surface text-ink shadow-xl shadow-navy/20">
+          {note && <p className="px-4 py-3 text-13 text-soft">{note}</p>}
           {EVIDENCE_GROUPS.map((group) => {
             const items = evidence.filter((item) => group.types.includes(item.type));
             if (items.length === 0) return null;
             return (
               <div key={group.title}>
-                <p className="sticky top-0 border-b border-line bg-[#18233a] px-4 py-1.5 text-xs font-semibold text-soft">
+                <p className="sticky top-0 border-y border-line bg-wash px-4 py-1.5 text-xs font-semibold text-soft">
                   {group.title}
                 </p>
                 <ul className="divide-y divide-line">
                   {items.map((item) => (
                     <li key={item.id} className="px-4 py-2.5">
-                      <EvidenceSource item={item} className="text-xs font-semibold text-ink" />
+                      <EvidenceSource item={item} className="text-13 font-semibold text-ink" />
                       <p className="mt-0.5 text-xs leading-5 text-muted">{item.claim}</p>
                     </li>
                   ))}

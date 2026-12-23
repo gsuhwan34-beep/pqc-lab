@@ -1,4 +1,4 @@
-import { Printer } from 'lucide-react';
+import { Check, PencilLine, Printer } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type {
   Arch,
@@ -10,19 +10,9 @@ import type {
   PhaseSnapshot,
 } from '../types/simulator';
 import { EVIDENCE_GROUPS, EvidenceSource } from './EvidencePopover';
-import {
-  ARCH,
-  ARCHS,
-  CHECKPOINT,
-  IMPACT,
-  NODE,
-  PHASES,
-  RESPONSE,
-  cx,
-  responseScope,
-  splitLayers,
-} from './theme';
-import { ArchSwatch, ToneBadge } from './ui';
+import { PHASE_COPY, conclude } from './plainCopy';
+import { ARCH, ARCHS, CHECKPOINT, NODE, PHASES, cx } from './theme';
+import { ArchSwatch } from './ui';
 
 interface SummarySheetProps {
   snapshots: PhaseSnapshot[];
@@ -31,54 +21,61 @@ interface SummarySheetProps {
   evidence: Evidence[];
 }
 
-/** 화면에서는 어두운 요약 화면, 인쇄하면 흰 A4 한 장이 된다. */
+/** 화면에서는 종이 한 장처럼, 인쇄하면 A4 한 장이 된다. */
 export function SummarySheet({ snapshots, phases, nodes, evidence }: SummarySheetProps) {
   const today = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long' }).format(new Date());
-  const { services } = splitLayers(nodes);
   const pillars = snapshots[snapshots.length - 1].blueprints.agile.pillars;
   const shared = nodes
     .map((node) => ({ node, items: sharedConstraints(snapshots, node.id) }))
     .filter((entry) => entry.items.length > 0);
 
   return (
-    <main className="sheet mx-auto max-w-[1120px] px-4 pt-7 pb-16 sm:px-6 print:max-w-none print:p-0 print:text-[10px] print:leading-[1.45]">
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 print:border-b-2 print:border-ink print:pb-2">
+    <main className="sheet mx-auto my-6 w-[calc(100%-2rem)] max-w-[960px] rounded-xl border border-edge bg-surface px-5 py-7 sm:px-9 print:m-0 print:w-full print:max-w-none print:rounded-none print:border-0 print:p-0 print:text-[10px] print:leading-[1.45]">
+      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div>
-          <h1 className="text-2xl leading-8 font-bold tracking-tight text-ink print:text-lg print:leading-6">
-            암호 전환 대응 범위 요약
+          <h1 className="text-[26px] leading-9 font-bold tracking-tight text-ink print:text-lg print:leading-6">
+            암호를 바꿀 때, 몇 곳을 고쳐야 하나
           </h1>
-          <p className="mt-1 text-sm text-muted print:mt-0 print:text-[10px]">
-            {phases.map((meta) => meta.shortLabel).join(' → ')} 전환을 두 구조에 적용한 결과 ·{' '}
-            {today}
+          <p className="mt-1 max-w-[62ch] text-sm text-soft print:mt-0.5 print:max-w-none print:text-[10px]">
+            암호 계층을 미리 분리해 두면 이후 세 번의 전환에서 서비스를 고치지 않고 중앙 정책만
+            바꿉니다. 대신 준비 단계에서 서비스 {conclude(snapshots[0], 'agile').edited.length}곳을
+            먼저 고쳐야 합니다. ({today})
           </p>
         </div>
         <button
           type="button"
           onClick={() => window.print()}
-          className="no-print inline-flex h-9 items-center gap-1.5 rounded-lg border border-edge bg-raised px-3.5 text-13 font-semibold text-ink transition-colors hover:border-soft"
+          className="no-print inline-flex h-9 items-center gap-1.5 rounded-lg bg-navy px-3.5 text-13 font-semibold text-white transition-colors hover:bg-navy-raised"
         >
           <Printer aria-hidden className="size-4" />
           인쇄 / PDF 저장
         </button>
       </header>
 
-      <section aria-label="단계별 대응 범위" className="panel mt-5 overflow-x-auto print:mt-2 print:overflow-visible">
-        <table className="w-full min-w-[720px] table-fixed border-collapse text-left print:min-w-0">
+      <div className="mt-5 overflow-x-auto print:mt-2.5 print:overflow-visible">
+        <table className="w-full min-w-[640px] table-fixed border-separate border-spacing-0 text-left print:min-w-0">
+          <caption className="sr-only">단계별로 두 구조에서 고쳐야 하는 서비스</caption>
           <colgroup>
-            <col className="w-[19%]" />
+            <col className="w-[21%]" />
             <col />
             <col />
           </colgroup>
           <thead>
-            <tr className="border-b border-line">
-              <th scope="col" className={cx(CELL, 'text-13 font-medium text-muted print:text-[10px]')}>
+            <tr>
+              <th scope="col" className={cx(CELL, 'text-13 font-semibold text-muted print:text-[10px]')}>
                 단계
               </th>
               {ARCHS.map((arch) => (
                 <th
                   key={arch}
                   scope="col"
-                  className={cx(CELL, 'text-13 font-semibold text-ink print:text-[10.5px]')}
+                  className={cx(
+                    CELL,
+                    'text-13 font-bold print:text-[10.5px]',
+                    arch === 'simple'
+                      ? 'bg-simple-wash text-simple-ink'
+                      : 'bg-agile-wash text-agile-ink',
+                  )}
                 >
                   <span className="flex items-center gap-2">
                     <ArchSwatch arch={arch} />
@@ -90,52 +87,41 @@ export function SummarySheet({ snapshots, phases, nodes, evidence }: SummaryShee
           </thead>
           <tbody>
             {PHASES.map((phase) => (
-              <tr key={phase} className="border-b border-line align-top last:border-0">
-                <th scope="row" className={cx(CELL, 'font-normal')}>
-                  <span className="block font-semibold text-ink">
-                    <span className="mr-2 font-mono text-muted">{phase}</span>
-                    {phases[phase].shortLabel}
-                  </span>
+              <tr key={phase} className="align-top">
+                <th scope="row" className={cx(CELL, 'border-b border-line font-normal')}>
+                  <span className="block font-semibold text-ink">{PHASE_COPY[phase].title}</span>
                   {phases[phase].isAssumption && (
-                    <span className="mt-1 block text-xs text-muted print:mt-0 print:text-[9px]">
+                    <span className="block text-xs text-muted print:text-[9px]">
                       {phases[phase].assumptionBadge ?? '가정 시나리오'}
                     </span>
                   )}
                 </th>
                 {ARCHS.map((arch) => (
-                  <PhaseCell
-                    key={arch}
-                    snapshot={snapshots[phase]}
-                    arch={arch}
-                    services={services}
-                  />
+                  <PhaseCell key={arch} snapshot={snapshots[phase]} arch={arch} />
                 ))}
               </tr>
             ))}
           </tbody>
         </table>
-      </section>
+      </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 print:mt-2.5 print:grid-cols-2 print:gap-5">
-        <Block title="두 구조에 똑같이 남는 제약">
-          <ul className="space-y-3.5 print:space-y-1.5">
+      <div className="mt-7 grid grid-cols-1 gap-x-9 gap-y-7 md:grid-cols-2 print:mt-3 print:grid-cols-2 print:gap-5">
+        <Block title="어느 쪽을 골라도 해야 하는 일">
+          <ul className="space-y-3 print:space-y-1.5">
             {shared.map(({ node, items }) => (
               <li key={node.id}>
-                <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
-                  {node.name}
-                  <ToneBadge tone={IMPACT.shared_infra.tone} className="print:text-[9px] print:leading-[14px]">
-                    양쪽 공통
-                  </ToneBadge>
-                </p>
-                <ul className="mt-1 space-y-0.5 text-13 text-soft print:mt-0 print:space-y-0 print:text-[10px] print:leading-[14.5px]">
+                <p className="font-semibold text-ink">{node.name}</p>
+                <ul className="mt-0.5 text-13 text-soft print:mt-0 print:text-[10px] print:leading-[14.5px]">
                   {items.map((item) => (
-                    <li key={item.label} className="flex gap-3">
-                      <span className="w-[74px] shrink-0 font-mono text-xs leading-5 text-muted print:w-[58px] print:text-[9px] print:leading-[14.5px]">
+                    <li key={item.label}>
+                      {item.label}{' '}
+                      <span className="text-muted">
+                        (
                         {item.from === item.to
-                          ? `Phase ${item.from}`
-                          : `Phase ${item.from}–${item.to}`}
+                          ? PHASE_COPY[item.from].tab
+                          : `${PHASE_COPY[item.from].tab}부터 ${PHASE_COPY[item.to].tab}까지`}
+                        )
                       </span>
-                      {item.label}
                     </li>
                   ))}
                 </ul>
@@ -144,18 +130,16 @@ export function SummarySheet({ snapshots, phases, nodes, evidence }: SummaryShee
           </ul>
         </Block>
 
-        <Block title="크립토 어질리티 설계 체크포인트">
-          <ul className="space-y-3 print:space-y-1.5">
+        <Block title="우리 시스템에서 확인할 것">
+          <ul className="space-y-2.5 print:space-y-1.5">
             {pillars.map((pillar) => (
-              <li key={pillar.id} className="flex gap-3 print:gap-2">
+              <li key={pillar.id} className="flex gap-2.5 print:gap-2">
                 <span
                   aria-hidden
-                  className="mt-[3px] size-3.5 shrink-0 rounded-[4px] border border-policy/70 bg-policy/10 print:mt-[2px] print:size-2.5 print:rounded-[2px] print:border-muted print:bg-transparent"
+                  className="mt-[3px] size-3.5 shrink-0 rounded-[3px] border-[1.5px] border-muted print:mt-[2px] print:size-2.5 print:rounded-[2px] print:border"
                 />
                 <p className="text-13 text-soft print:text-[10px] print:leading-[1.45]">
-                  <span className="text-sm font-semibold text-ink print:text-[10px] print:leading-[1.45]">
-                    {pillar.label}
-                  </span>
+                  <span className="font-semibold text-ink">{pillar.label}</span>
                   <br />
                   {CHECKPOINT[pillar.id]}
                 </p>
@@ -165,19 +149,19 @@ export function SummarySheet({ snapshots, phases, nodes, evidence }: SummaryShee
         </Block>
       </div>
 
-      <div className="mt-4 print:mt-2.5">
-        <Block title="표준·근거 자료">
+      <div className="mt-7 print:mt-3">
+        <Block title="근거 자료">
           {EVIDENCE_GROUPS.map((group) => {
             const items = evidence.filter((item) => group.types.includes(item.type));
             if (items.length === 0) return null;
             return (
-              <div key={group.title} className="mt-5 first:mt-0 print:mt-1.5">
-                <h3 className="mb-2.5 border-b border-line pb-1.5 text-xs font-medium text-muted print:mb-1 print:pb-0.5 print:text-[9px]">
+              <div key={group.title} className="mt-4 first:mt-0 print:mt-1.5">
+                <h3 className="mb-2 text-xs font-semibold text-muted print:mb-0.5 print:text-[9px]">
                   {group.title}
                 </h3>
-                <ul className="gap-x-8 text-xs leading-5 md:columns-2 print:columns-2 print:gap-x-5 print:text-[8.5px] print:leading-[1.38]">
+                <ul className="gap-x-9 text-xs leading-5 md:columns-2 print:columns-2 print:gap-x-5 print:text-[8.5px] print:leading-[1.38]">
                   {items.map((item) => (
-                    <li key={item.id} className="mb-2.5 break-inside-avoid print:mb-[3px]">
+                    <li key={item.id} className="mb-2 break-inside-avoid print:mb-[3px]">
                       <EvidenceSource item={item} className="font-semibold text-ink" />
                       <span className="block text-muted print:inline"> {item.claim}</span>
                     </li>
@@ -192,47 +176,49 @@ export function SummarySheet({ snapshots, phases, nodes, evidence }: SummaryShee
   );
 }
 
-const CELL = 'px-4 py-3 sm:px-5 print:px-0 print:py-1.5 print:pr-4';
+const CELL = 'px-3.5 py-2.5 print:px-2 print:py-1.5';
 
-function PhaseCell({
-  snapshot,
-  arch,
-  services,
-}: {
-  snapshot: PhaseSnapshot;
-  arch: Arch;
-  services: NodeMeta[];
-}) {
-  const { kind, touched } = responseScope(snapshot, arch, services);
-  const { caption, tone } = RESPONSE[kind];
-  const policy = snapshot.blueprints[arch].centralLayerPolicy;
-  const where = touched.map((id) => NODE[id].short).join(', ');
+function PhaseCell({ snapshot, arch }: { snapshot: PhaseSnapshot; arch: Arch }) {
+  const { edited, centralFiles, lead, tail } = conclude(snapshot, arch);
+  const needsEdit = edited.length > 0;
+  const Icon = needsEdit ? PencilLine : Check;
+  const where = [
+    needsEdit && edited.map((id) => NODE[id].short).join(', '),
+    centralFiles.length > 0 && centralFiles.join(', '),
+  ].filter(Boolean);
 
   return (
-    <td className={cx(CELL, tone)}>
-      <p className="flex items-baseline gap-2 font-semibold text-ink">
-        <span
-          aria-hidden
-          className="size-2 shrink-0 translate-y-[-1px] rounded-full bg-(--tone) print:size-1.5"
-        />
-        {caption}
-        {touched.length > 0 && ` ${touched.length}곳`}
-      </p>
-      <div className="mt-0.5 pl-4 text-13 text-soft print:mt-0 print:pl-3.5 print:text-[10px] print:leading-[1.5]">
-        {where && <p>{where}</p>}
-        {kind === 'policy' && policy && (
-          <p className="font-mono text-xs leading-5 print:text-[9px] print:leading-[1.5]">{policy}</p>
+    <td
+      className={cx(
+        CELL,
+        'border-b border-line',
+        arch === 'simple' ? 'bg-simple-wash/35' : 'bg-agile-wash/35',
+      )}
+    >
+      <p
+        className={cx(
+          'flex items-center gap-1.5 text-15 font-bold print:text-[11px] print:leading-4',
+          needsEdit ? 'text-edit' : arch === 'agile' ? 'text-agile-ink' : 'text-soft',
         )}
-        <p className="text-muted">{snapshot.summaries[arch].responseProfile}</p>
-      </div>
+      >
+        <Icon aria-hidden className="size-3.5 shrink-0 print:size-2.5" strokeWidth={2.5} />
+        {lead}
+      </p>
+      {tail && <p className="text-13 font-semibold text-ink print:text-[10px] print:leading-[1.5]">{tail}</p>}
+      {where.length > 0 && (
+        <p className="text-13 text-soft print:text-[10px] print:leading-[1.5]">{where.join(' · ')}</p>
+      )}
+      <p className="mt-0.5 text-xs leading-[18px] text-muted print:mt-0 print:text-[9.5px] print:leading-[1.5]">
+        {snapshot.summaries[arch].responseProfile}
+      </p>
     </td>
   );
 }
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="panel h-full px-4 py-4 sm:px-5 print:p-0">
-      <h2 className="mb-3.5 text-[15px] leading-6 font-semibold tracking-tight text-ink print:mb-1 print:border-b print:border-edge print:pb-0.5 print:text-[11px] print:leading-4">
+    <section aria-label={title}>
+      <h2 className="mb-3 border-b-2 border-ink pb-1.5 text-15 font-bold tracking-tight text-ink print:mb-1.5 print:border-b print:pb-0.5 print:text-[11px] print:leading-4">
         {title}
       </h2>
       {children}

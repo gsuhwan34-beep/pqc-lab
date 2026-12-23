@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* 세로가 낮은 노트북 화면. 간격을 줄여 비교 화면이 스크롤 없이 한눈에 들어오게 한다. */
+@custom-variant short (@media (min-width: 64rem) and (max-height: 860px));
+
 @theme {
   --font-sans:
     'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
@@ -9,86 +12,61 @@
     'Malgun Gothic', monospace;
 
   /* 면 */
-  --color-canvas: #090d16;
-  --color-inset: #0b1120;
-  --color-surface: #111827;
-  --color-raised: #1a2438;
-  --color-line: rgb(148 163 184 / 0.14);
-  --color-edge: rgb(148 163 184 / 0.3);
+  --color-canvas: #e8ecf2;
+  --color-surface: #ffffff;
+  --color-wash: #f5f7fa;
+  --color-line: #dbe1ea;
+  --color-edge: #b3bfcf;
 
   /* 글자 */
-  --color-ink: #eaf0f9;
-  --color-soft: #c3cede;
-  --color-muted: #8f9db5;
+  --color-ink: #14233b;
+  --color-soft: #3a485e;
+  --color-muted: #5a687d;
 
-  /* 구조 */
-  --color-simple: #94a3b8;
-  --color-agile: #38bdf8;
+  /* 상단 바 */
+  --color-navy: #10233f;
+  --color-navy-raised: #1d3658;
+  --color-navy-line: #2b4569;
+  --color-navy-soft: #b9c8dd;
 
-  /* 영향 유형 */
-  --color-edit: #f59e0b;
-  --color-breach: #fb7185;
-  --color-policy: #34d399;
-  --color-build: #60a5fa;
-  --color-shared: #a78bfa;
+  /* 왼쪽 칸: 단순 교체 */
+  --color-simple: #64748b;
+  --color-simple-ink: #3f4d62;
+  --color-simple-wash: #e3e8ee;
+  --color-simple-line: #c2cbd7;
 
-  /* 크기 막대 구성 */
-  --color-seg-raw: #38a5e8;
-  --color-seg-encoding: #2f62d9;
-  --color-seg-overhead: #7486a3;
+  /* 오른쪽 칸: 계층 분리 */
+  --color-agile: #2f6cc4;
+  --color-agile-ink: #1a4b8f;
+  --color-agile-wash: #d9e7fa;
+  --color-agile-line: #a9c8ee;
+
+  /* 고쳐야 하는 곳 */
+  --color-edit: #ad4205;
+  --color-edit-wash: #fff0df;
+  --color-edit-line: #f0b27c;
+  --color-edit-mark: #ffd2a3;
+
+  /* 한도를 넘은 곳 */
+  --color-breach: #c22a2a;
 
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
   --text-13: 0.8125rem;
   --text-13--line-height: 1.25rem;
-
-  --animate-impact: impact 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  --animate-flow: flow 1.4s linear infinite;
-  --animate-rise: rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-
-  /* 단계를 넘긴 직후, 영향을 받은 구성요소가 한 번 밝아졌다 가라앉는다. */
-  @keyframes impact {
-    0% {
-      opacity: 0;
-    }
-    25% {
-      opacity: 1;
-    }
-    100% {
-      opacity: 0;
-    }
-  }
-
-  /* 중앙 정책이 각 서비스로 내려가는 방향 */
-  @keyframes flow {
-    to {
-      stroke-dashoffset: -32;
-    }
-  }
-
-  @keyframes rise {
-    0% {
-      opacity: 0;
-      transform: translateY(6px);
-    }
-    100% {
-      opacity: 1;
-      transform: none;
-    }
-  }
+  --text-15: 0.9375rem;
+  --text-15--line-height: 1.5rem;
 }
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light;
     background: var(--color-canvas);
     color: var(--color-ink);
     -webkit-text-size-adjust: 100%;
-    scroll-padding-top: calc(var(--header-h, 72px) + 16px);
   }
 
   body {
-    position: relative;
     margin: 0;
     min-width: 320px;
     font-family: var(--font-sans);
@@ -100,25 +78,8 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* 상단 앰비언트 글로우 */
-  body::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: -1;
-    height: 720px;
-    pointer-events: none;
-    background:
-      radial-gradient(60% 62% at 68% 0%, rgb(56 189 248 / 0.13), transparent 70%),
-      radial-gradient(48% 56% at 22% 0%, rgb(59 130 246 / 0.11), transparent 72%);
-  }
-
   button {
     cursor: pointer;
-  }
-
-  button:disabled {
-    cursor: not-allowed;
   }
 
   :focus-visible {
@@ -126,8 +87,12 @@
     outline-offset: 2px;
   }
 
+  .on-navy :focus-visible {
+    outline-color: #ffffff;
+  }
+
   ::selection {
-    background: rgb(56 189 248 / 0.3);
+    background: #bcd6f7;
   }
 }
 
@@ -135,19 +100,16 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 기본 패널: 위쪽 모서리에만 아주 옅은 하이라이트를 준다. */
-@utility panel {
-  border: 1px solid var(--color-line);
-  border-radius: 14px;
-  background: linear-gradient(180deg, #141d30 0%, var(--color-surface) 120px);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.04),
-    0 18px 40px -28px rgb(0 0 0 / 0.9);
-}
-
 @utility scroll-thin {
   scrollbar-width: thin;
-  scrollbar-color: rgb(148 163 184 / 0.32) transparent;
+  scrollbar-color: var(--color-edge) transparent;
+}
+
+@utility scroll-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 /* 한도 슬라이더 */
@@ -159,18 +121,13 @@
   cursor: pointer;
 }
 
-.limit-range:disabled {
-  cursor: not-allowed;
-  opacity: 0.4;
-}
-
 .limit-range::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
   background: linear-gradient(
     to right,
     var(--color-soft) var(--fill, 0%),
-    rgb(148 163 184 / 0.22) var(--fill, 0%)
+    var(--color-line) var(--fill, 0%)
   );
 }
 
@@ -179,23 +136,16 @@
   width: 16px;
   height: 16px;
   margin-top: -6px;
-  border: 3px solid var(--color-surface);
+  border: 2px solid var(--color-surface);
   border-radius: 9999px;
   background: var(--color-ink);
-  box-shadow: 0 0 0 1px var(--color-soft);
-  transition: box-shadow 150ms;
-}
-
-.limit-range:hover::-webkit-slider-thumb {
-  box-shadow:
-    0 0 0 1px var(--color-ink),
-    0 0 0 6px rgb(148 163 184 / 0.16);
+  box-shadow: 0 0 0 1px var(--color-ink);
 }
 
 .limit-range::-moz-range-track {
   height: 4px;
   border-radius: 2px;
-  background: rgb(148 163 184 / 0.22);
+  background: var(--color-line);
 }
 
 .limit-range::-moz-range-progress {
@@ -205,12 +155,12 @@
 }
 
 .limit-range::-moz-range-thumb {
-  width: 10px;
-  height: 10px;
-  border: 3px solid var(--color-surface);
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-surface);
   border-radius: 9999px;
   background: var(--color-ink);
-  box-shadow: 0 0 0 1px var(--color-soft);
+  box-shadow: 0 0 0 1px var(--color-ink);
 }
 
 .limit-number {
@@ -223,7 +173,6 @@
   margin: 0;
 }
 
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -232,11 +181,6 @@
     transition: none !important;
     scroll-behavior: auto !important;
   }
-
-  /* 정지 상태에서는 강조 레이어를 남기지 않는다. */
-  .animate-impact {
-    opacity: 0;
-  }
 }
 
 @page {
@@ -244,37 +188,13 @@
   margin: 10mm 12mm;
 }
 
-/* 인쇄: 같은 토큰을 흰 종이용 값으로 바꾼다. */
 @media print {
-  :root {
-    --color-canvas: #ffffff;
-    --color-inset: #ffffff;
-    --color-surface: #ffffff;
-    --color-raised: #f1f5f9;
-    --color-line: #dbe2ea;
-    --color-edge: #94a3b8;
-    --color-ink: #0f172a;
-    --color-soft: #334155;
-    --color-muted: #55637a;
-    --color-simple: #475569;
-    --color-agile: #0369a1;
-    --color-edit: #b45309;
-    --color-breach: #be123c;
-    --color-policy: #047857;
-    --color-build: #1d4ed8;
-    --color-shared: #6d28d9;
-  }
-
   html {
-    color-scheme: light;
+    background: #ffffff;
   }
 
   body {
     min-width: 0;
-  }
-
-  body::before {
-    display: none;
   }
 
   * {
@@ -284,13 +204,6 @@
 
   .no-print {
     display: none !important;
-  }
-
-  .panel {
-    border: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
   }
 
   .sheet tr,
