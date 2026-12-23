@@ -14,11 +14,9 @@ import { ARCH, cx } from './theme';
 export function ArchTitle({
   arch,
   as: Heading,
-  size = 'lg',
 }: {
   arch: Arch;
   as: 'h2' | 'h3';
-  size?: 'sm' | 'lg';
 }) {
   const { label, en, gist } = ARCH[arch];
   return (
@@ -26,20 +24,29 @@ export function ArchTitle({
       <p lang="en" className="text-13 leading-[18px] font-semibold text-white/80">
         {en}
       </p>
-      <Heading
-        className={cx(
-          'font-bold tracking-tight',
-          size === 'lg'
-            ? 'text-[26px] leading-9 xl:text-[32px] xl:leading-10'
-            : 'text-lg leading-6 sm:text-[26px] sm:leading-9',
-        )}
-      >
+      <Heading className="text-[26px] leading-9 font-bold tracking-tight xl:text-[32px] xl:leading-10">
         {label}
       </Heading>
-      <p className={cx('text-15 leading-[22px] text-white/90', size === 'sm' && 'max-sm:text-13 max-sm:leading-5')}>
-        {gist}
-      </p>
+      <p className="text-15 leading-[22px] text-white/90">{gist}</p>
     </div>
+  );
+}
+
+/** 문장 맨 앞의 ①~④를 상단 경로와 같은 동그라미 번호로 그린다. 글꼴의 ① 글자는 작아서 읽기 어렵다. */
+export function Marked({ children }: { children: string }) {
+  const index = '①②③④'.indexOf(children[0]);
+  if (index < 0) return children;
+  return (
+    <span>
+      <span
+        aria-hidden
+        className="tnum mr-[0.2em] inline-grid size-[1.6em] place-items-center rounded-full bg-current align-[0.08em] text-[0.75em] leading-none font-bold"
+      >
+        <span className="text-white">{index + 1}</span>
+      </span>
+      <span className="sr-only">{children[0]}</span>
+      {children.slice(1)}
+    </span>
   );
 }
 

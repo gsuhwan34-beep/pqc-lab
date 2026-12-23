@@ -1,9 +1,9 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { Phase } from '../types/simulator';
 import { PHASE_COPY } from './plainCopy';
-import { SUMMARY_STAGE, type Stage } from './theme';
+import { PHASES, SUMMARY_STAGE, type Stage } from './theme';
 
-const ORDER: readonly Stage[] = [1, 2, 3, 0, SUMMARY_STAGE];
+const ORDER: readonly Stage[] = [...PHASES, SUMMARY_STAGE];
 
 /** 화면 아래에 항상 보이는 줄. 이전과 다음 버튼 말고는 아무 말도 두지 않는다. */
 export function NextBar({ phase, onGo }: { phase: Phase; onGo: (stage: Stage) => void }) {

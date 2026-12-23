@@ -1,15 +1,15 @@
 import { useId, type ReactNode } from 'react';
-import { cx } from './theme';
+import type { Arch, Phase } from '../types/simulator';
+import { ARCH, ARCHS, cx } from './theme';
 
 /*
  * 장면 그림. 같은 로그인 서버와 같은 서명 카드(청록)가 세 칸 내내 나오고,
- * 카드가 깨지고 갈아 끼워지는 것만 달라진다.
+ * 카드가 깨지고 갈아 끼워지는 것만 달라진다. ①만 두 회사의 서버를 나란히 놓는다.
  */
 
-type SceneNo = 1 | 2 | 3;
 export type Beat = 'now' | 'event' | 'todo';
 
-export function SceneArt({ scene, beat }: { scene: SceneNo; beat: Beat }) {
+export function SceneArt({ scene, beat }: { scene: Phase; beat: Beat }) {
   return (
     <svg viewBox="0 0 360 240" aria-hidden className="block h-full w-full">
       {ART[scene][beat]}
@@ -269,9 +269,133 @@ function Alert() {
   );
 }
 
+/* ── 두 회사 ───────────────────────────────────────────── */
+
+const COMPANY_FILL: Record<Arch, string> = {
+  simple: 'fill-simple-solid stroke-white/25',
+  agile: 'fill-agile stroke-agile',
+};
+
+/** 비교 화면의 두 칸과 같은 자리, 같은 색. 안에 무엇을 넣는지만 달라진다. */
+function Companies({ inside }: { inside: Record<Arch, ReactNode> }) {
+  return ARCHS.map((arch, index) => (
+    <g key={arch} transform={`translate(${index * 184} 0)`}>
+      <rect x={1} y={1} width={174} height={238} rx={12} strokeWidth={1.5} className={COMPANY_FILL[arch]} />
+      <text x={88} y={27} textAnchor="middle" fontSize={14} className="fill-white font-bold">
+        {ARCH[arch].label}
+      </text>
+      {inside[arch]}
+    </g>
+  ));
+}
+
+function CompanyServer({ h, children }: { h: number; children: ReactNode }) {
+  return (
+    <>
+      <rect x={14} y={42} width={148} height={h} rx={10} className="fill-surface" />
+      <text x={27} y={65} fontSize={15} className="fill-ink font-bold">
+        로그인 서버
+      </text>
+      <circle cx={146} cy={60} r={4.5} className="fill-cargo" />
+      <path d="M14 78h148" strokeWidth={1.5} className="stroke-line" />
+      {children}
+    </>
+  );
+}
+
+const RUNNING = (
+  <CompanyServer h={182}>
+    <Card x={26} y={94} w={124} h={52} size={21} label="ES256" />
+    <circle cx={88} cy={185} r={20} className="fill-ink" />
+    <path
+      d="m79 185 7 7 12-14"
+      fill="none"
+      strokeWidth={4}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="stroke-white"
+    />
+  </CompanyServer>
+);
+
+/** 그냥 둔 쪽: 암호가 서비스 안에 못 박혀 있다. */
+const LEFT_ALONE = (
+  <CompanyServer h={182}>
+    <Card x={26} y={114} w={124} h={74} size={22} label="ES256" />
+    {[
+      [35, 123],
+      [141, 123],
+      [35, 179],
+      [141, 179],
+    ].map(([cx, cy]) => (
+      <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={4} className="fill-white" />
+    ))}
+  </CompanyServer>
+);
+
+/** 대비한 쪽: 서비스에는 부탁만 남기고 암호는 밖으로 빼 두었다. */
+const PREPARED = (
+  <>
+    <CompanyServer h={88}>
+      <text x={88} y={104} dy="0.36em" textAnchor="middle" fontSize={18} className="fill-ink font-bold">
+        “서명해 줘”
+      </text>
+    </CompanyServer>
+    <path d="M88 130v18" strokeWidth={3} className="stroke-white" />
+    <rect x={14} y={148} width={148} height={76} rx={10} className="fill-surface" />
+    <text x={88} y={168} textAnchor="middle" fontSize={14} className="fill-ink font-bold">
+      중앙 정책
+    </text>
+    <Card x={26} y={177} w={124} h={38} size={19} label="ES256" />
+  </>
+);
+
+/** 앞으로 올 세 변화. 번호는 상단 경로의 단계 번호와 같다. */
+function Approaching() {
+  return (
+    <>
+      <Card x={2} y={84} w={112} h={72} size={23} label="ES256" />
+      {['새 표준', '국산 암호', '긴급 교체'].map((label, index) => {
+        const x = 134 + index * 17;
+        const y = 16 + index * 76;
+        return (
+          <g key={label}>
+            <rect x={x} y={y} width={156} height={56} rx={10} className="fill-white" />
+            <circle cx={x + 28} cy={y + 28} r={15} className="fill-ink" />
+            <text
+              x={x + 28}
+              y={y + 28}
+              dy="0.36em"
+              textAnchor="middle"
+              fontSize={17}
+              className="fill-white font-bold"
+            >
+              {index + 2}
+            </text>
+            <text x={x + 53} y={y + 28} dy="0.36em" fontSize={21} className="fill-ink font-bold">
+              {label}
+            </text>
+            <path
+              d={`M${x + 168} ${y + 18}h22M${x + 168} ${y + 38}h14`}
+              strokeWidth={4}
+              strokeLinecap="round"
+              className="stroke-navy-soft"
+            />
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
 /* ── 장면별 그림 ───────────────────────────────────────── */
 
-const ART: Record<SceneNo, Record<Beat, ReactNode>> = {
+const ART: Record<Phase, Record<Beat, ReactNode>> = {
+  0: {
+    now: <Companies inside={{ simple: RUNNING, agile: RUNNING }} />,
+    event: <Approaching />,
+    todo: <Companies inside={{ simple: LEFT_ALONE, agile: PREPARED }} />,
+  },
   1: {
     now: (
       <Server>

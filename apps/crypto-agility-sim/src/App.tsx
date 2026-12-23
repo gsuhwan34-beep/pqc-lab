@@ -56,8 +56,8 @@ export default function App() {
   /** 표지에서 시작하면 이야기를 처음부터 다시 들려준다. */
   const startStory = () => {
     setPicked(null);
-    setVisited(new Set<Stage>([1]));
-    show(1, true);
+    setVisited(new Set<Stage>([0]));
+    show(0, true);
   };
 
   if (screen === 'cover') {
@@ -79,7 +79,6 @@ export default function App() {
         <SceneScreen
           key={meta.phase}
           phase={meta.phase}
-          snapshots={snapshots}
           onEnter={() => show(meta.phase)}
         />
       ) : meta ? (

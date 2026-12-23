@@ -10,6 +10,8 @@ import { diffLines, type DiffLine } from './diff';
 /* ── 단계 ─────────────────────────────────────────────── */
 
 export interface PhaseCopy {
+  /** 이야기 순서. 상단 경로의 번호와 같다. */
+  mark: string;
   /** 상단 경로에 쓰는 가장 짧은 이름 */
   step: string;
   /** 문장 안에서 단계를 가리킬 때 쓰는 이름 */
@@ -22,28 +24,32 @@ export interface PhaseCopy {
 
 export const PHASE_COPY: Record<Phase, PhaseCopy> = {
   0: {
+    mark: '①',
     step: '초기 준비',
     tab: '초기 준비',
     title: '초기 구조 준비',
-    next: '다음: 요약',
+    next: '다음: NIST PQC',
   },
   1: {
+    mark: '②',
     step: 'NIST',
     tab: 'NIST PQC',
     title: 'NIST PQC 전환',
     next: '다음: KpqC 병행',
   },
   2: {
+    mark: '③',
     step: 'KpqC',
     tab: 'KpqC 병행',
     title: 'KpqC 병행 지원',
     next: '다음: 긴급 교체',
   },
   3: {
+    mark: '④',
     step: '긴급 교체',
     tab: '긴급 교체',
     title: '긴급 알고리즘 교체',
-    next: '다음: 초기 준비 비용',
+    next: '다음: 요약',
   },
 };
 
@@ -54,17 +60,36 @@ export interface SceneCopy {
   title: string;
   now: string;
   event: string;
-  todo: string;
+  /** 할 일이 하나면 한 문장, 두 회사가 갈리면 회사마다 한 문장 */
+  todo: string | Record<Arch, string>;
+  /** 세 박자의 이름 */
+  labels: Record<'now' | 'event' | 'todo', string>;
+  /** 비교로 들어가는 버튼 */
+  enter: string;
   /** 실제로 일어난 일이 아니라 훈련용으로 가정한 상황 */
   assumed: boolean;
 }
 
-export const SCENE_COPY: Record<Exclude<Phase, 0>, SceneCopy> = {
+const EVENT_LABELS = { now: '지금 상태', event: '벌어진 일', todo: '해야 할 일' };
+const ENTER_COMPARE = '두 방식으로 대응해 보기';
+
+export const SCENE_COPY: Record<Phase, SceneCopy> = {
+  0: {
+    title: '암호는 앞으로 또 바뀐다',
+    now: '둘 다 문제없이 운영 중',
+    event: '새 표준 · 국산 암호 · 긴급 교체가 다가옴',
+    todo: { simple: '지금 잘 되니 그냥 둔다', agile: '바뀔 때를 대비해 둔다' },
+    labels: { now: '지금 상태', event: '다가올 변화', todo: '두 회사의 선택' },
+    enter: '두 회사의 준비 보기',
+    assumed: false,
+  },
   1: {
     title: '새 표준이 나왔다',
     now: 'ES256으로 로그인 서명 운영 중',
     event: '미래의 양자컴퓨터는 ES256을 깰 수 있음',
     todo: '새 표준 ML-DSA로 교체',
+    labels: EVENT_LABELS,
+    enter: ENTER_COMPARE,
     assumed: false,
   },
   2: {
@@ -72,6 +97,8 @@ export const SCENE_COPY: Record<Exclude<Phase, 0>, SceneCopy> = {
     now: 'ML-DSA로 전환 완료',
     event: '국산 암호를 요구하는 거래처가 생김',
     todo: 'HAETAE·AIMer도 함께 지원',
+    labels: EVENT_LABELS,
+    enter: ENTER_COMPARE,
     assumed: true,
   },
   3: {
@@ -79,23 +106,16 @@ export const SCENE_COPY: Record<Exclude<Phase, 0>, SceneCopy> = {
     now: '세 서명을 함께 운영 중',
     event: 'ML-DSA 구현에서 결함 발견',
     todo: '급히 SLH-DSA로 교체',
+    labels: EVENT_LABELS,
+    enter: ENTER_COMPARE,
     assumed: true,
   },
 };
 
-/** 마지막 장면은 사건이 아니라 질문이다. 앞의 세 결과를 놓고 처음으로 돌아간다. */
-export const REWIND_COPY = {
-  claim: '오른쪽은 세 번 모두 서비스 수정이 0곳이었다.',
-  question: '공짜였을까?',
-  before: '시작 전',
-  todo: '처음으로 돌아가 미리 치른 준비를 확인합니다',
-};
-
-export const ENTER_COMPARE = '두 방식으로 대응해 보기';
 export const ASSUMED_LABEL = '가정 시나리오';
 
 export function isAssumed(phase: Phase): boolean {
-  return phase !== 0 && SCENE_COPY[phase].assumed;
+  return SCENE_COPY[phase].assumed;
 }
 
 /* ── 상태 라벨 ─────────────────────────────────────────── */
@@ -134,12 +154,12 @@ export function statusOf(snapshot: PhaseSnapshot, nodeId: NodeId, arch: Arch): S
 
 /* ── ‘그대로’인 이유 ───────────────────────────────────── */
 
-/** 크립토 어질리티는 한 가지 기법이 아니다. 서비스마다 어떤 준비가 수정을 막았는지 이름을 붙인다. */
+/** 크립토 어질리티는 한 가지 기법이 아니다. ①에서 해 둔 어떤 준비가 수정을 막았는지 서비스마다 이름을 붙인다. */
 const SPARED_BY: Partial<Record<NodeId, Partial<Record<Phase, string>>>> = {
-  auth: { 1: '호출 분리·짧은 번호 덕분', 2: '호출 분리 덕분', 3: '호출 분리 덕분' },
-  api: { 1: '호출 분리 덕분', 2: '호출 분리 덕분', 3: '호출 분리·짧은 번호 덕분' },
-  storage: { 1: '가변 칸 덕분', 3: '가변 칸 덕분' },
-  gateway: { 1: '설정 분리 덕분', 3: '짧은 번호 덕분' },
+  auth: { 1: '호출 분리·짧은 번호', 2: '호출 분리', 3: '호출 분리' },
+  api: { 1: '호출 분리', 2: '호출 분리', 3: '호출 분리·짧은 번호' },
+  storage: { 1: '가변 칸', 3: '가변 칸' },
+  gateway: { 1: '설정 분리', 3: '짧은 번호' },
 };
 
 /** 오른쪽 칸의 ‘그대로’ 옆에 붙는 말. 왼쪽도 그대로라면 구조 덕분이라고 말하지 않는다. */
@@ -147,7 +167,8 @@ export function reasonOf(snapshot: PhaseSnapshot, nodeId: NodeId): string | unde
   const kind = (arch: Arch) => statusOf(snapshot, nodeId, arch).kind;
   if (kind('agile') !== 'same' && kind('agile') !== 'central') return undefined;
   if (kind('simple') === 'same') return '이번엔 양쪽 같음';
-  return SPARED_BY[nodeId]?.[snapshot.phase];
+  const prepared = SPARED_BY[nodeId]?.[snapshot.phase];
+  return prepared && `${PHASE_COPY[0].mark}에서 준비한 ${prepared} 덕분`;
 }
 
 /* ── 한 줄 결론 ────────────────────────────────────────── */
@@ -187,6 +208,8 @@ export function conclude(snapshot: PhaseSnapshot, arch: Arch): Conclusion {
 }
 
 export interface Outcome {
+  /** 숫자 대신 크게 쓰는 말. 아직 바꿀 암호가 없는 ①에서만 쓴다. */
+  headline?: string;
   /** 직접 고쳐야 하는 서비스 수 */
   count: number;
   verb: '수정' | '정비';
@@ -194,14 +217,21 @@ export interface Outcome {
   notes: string[];
 }
 
-/** 비교 머리글의 큰 숫자. 서비스 수정과 별개로 드는 일을 함께 밝힌다. */
+/**
+ * 비교 머리글의 큰 글자. 서비스 수정과 별개로 드는 일을 함께 밝힌다.
+ * ①은 숫자만 크면 준비한 쪽이 손해처럼 보인다. 상태를 크게 쓰고, 들인 품은 바로 아래에 적는다.
+ */
 export function outcomeOf(snapshot: PhaseSnapshot, arch: Arch): Outcome {
   const { edited, centralFiles } = conclude(snapshot, arch);
   if (snapshot.phase === 0) {
     return {
       count: edited.length,
       verb: '정비',
-      notes: arch === 'agile' ? ['최초 1회', '중앙 정책 신설'] : ['준비 없이 시작'],
+      headline: arch === 'agile' ? '대비 완료' : '그냥 둠',
+      notes:
+        arch === 'agile'
+          ? [`처음 한 번, 서비스 ${edited.length}곳 정비`, '중앙 정책 신설']
+          : ['암호 이름이 코드 곳곳에 박힌 채 그대로'],
     };
   }
   return {

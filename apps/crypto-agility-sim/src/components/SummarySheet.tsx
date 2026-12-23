@@ -12,6 +12,7 @@ import type {
 import { EVIDENCE_GROUPS, EvidenceSource } from './EvidencePopover';
 import { PHASE_COPY, conclude } from './plainCopy';
 import { ARCH, ARCHS, ARCH_FILL, FOUNDATION, FRICTIONS, NODE, PHASES, cx } from './theme';
+import { Marked } from './ui';
 
 interface SummarySheetProps {
   snapshots: PhaseSnapshot[];
@@ -35,9 +36,8 @@ export function SummarySheet({ snapshots, phases, nodes, evidence }: SummaryShee
             암호를 바꾸려면 무엇이 준비돼 있어야 하나
           </h1>
           <p className="mt-1 max-w-[62ch] text-sm text-soft print:mt-0.5 print:max-w-none print:text-[10px]">
-            크립토 어질리티 기반으로 전환해 두면 이후 암호가 세 번 바뀌어도 서비스를 고치지 않고 중앙 정책만
-            바꿉니다. 대신 준비 단계에서 서비스 {conclude(snapshots[0], 'agile').edited.length}곳을
-            먼저 고쳐야 합니다. <span className="whitespace-nowrap">({today})</span>
+            처음 한 번 서비스 {conclude(snapshots[0], 'agile').edited.length}곳을 정비해 두면, 이후 암호가 세 번
+            바뀌어도 서비스는 고치지 않고 중앙 정책만 바꿉니다. 장비와 앱 준비는 어느 쪽이든 따로 필요합니다. <span className="whitespace-nowrap">({today})</span>
           </p>
         </div>
         <button
@@ -88,7 +88,9 @@ export function SummarySheet({ snapshots, phases, nodes, evidence }: SummaryShee
             {PHASES.map((phase) => (
               <tr key={phase} className="align-top">
                 <th scope="row" className={cx(CELL, 'border-b border-line font-normal')}>
-                  <span className="block font-semibold text-ink">{PHASE_COPY[phase].title}</span>
+                  <span className="block font-semibold text-ink">
+                    <Marked>{`${PHASE_COPY[phase].mark} ${PHASE_COPY[phase].title}`}</Marked>
+                  </span>
                   {phases[phase].isAssumption && (
                     <span className="block text-xs text-muted print:text-[9px]">
                       {phases[phase].assumptionBadge ?? '가정 시나리오'}

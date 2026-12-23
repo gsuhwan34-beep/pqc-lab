@@ -3,7 +3,7 @@ import { simulatorEngine } from '../engine';
 import type { NodeId, Phase } from '../types/simulator';
 import { changedLineCount } from './diff';
 import {
-  REWIND_COPY,
+  PHASE_COPY,
   SCENE_COPY,
   codeBlocks,
   conclude,
@@ -35,19 +35,19 @@ describe('화면 문구가 엔진 데이터와 일치하는지', () => {
     expect(conclude(snapshots[3], 'agile').centralFiles).toEqual(['crypto/policy.yaml']);
   });
 
-  it('비교 머리글의 큰 숫자와 덧붙이는 말', () => {
+  it('비교 머리글의 큰 글자와 덧붙이는 말: ①만 상태를, 나머지는 숫자를 크게 쓴다', () => {
     const head = (phase: Phase, arch: 'simple' | 'agile') => {
-      const { count, verb, notes } = outcomeOf(snapshots[phase], arch);
-      return [`${count}곳 ${verb}`, ...notes];
+      const { headline, count, verb, notes } = outcomeOf(snapshots[phase], arch);
+      return [headline ?? `${count}곳 ${verb}`, ...notes];
     };
     expect(PHASES.map((phase) => head(phase, 'simple'))).toEqual([
-      ['0곳 정비', '준비 없이 시작'],
+      ['그냥 둠', '암호 이름이 코드 곳곳에 박힌 채 그대로'],
       ['4곳 수정', '장비·앱 준비는 별도'],
       ['2곳 수정', '장비·앱 준비는 별도'],
       ['4곳 수정', '장비·앱 준비는 별도'],
     ]);
     expect(PHASES.map((phase) => head(phase, 'agile'))).toEqual([
-      ['4곳 정비', '최초 1회', '중앙 정책 신설'],
+      ['대비 완료', '처음 한 번, 서비스 4곳 정비', '중앙 정책 신설'],
       ['0곳 수정', '중앙 정책 파일 2개 변경', '장비·앱 준비는 별도'],
       ['0곳 수정', '중앙 정책 파일 1개 변경', '장비·앱 준비는 별도'],
       ['0곳 수정', '중앙 정책 파일 1개 변경', '장비·앱 준비는 별도'],
@@ -72,10 +72,21 @@ describe('화면 문구가 엔진 데이터와 일치하는지', () => {
     }
   });
 
-  it('마지막 장면의 주장: 오른쪽은 세 번 모두 0곳, 대신 시작 전에 고친 곳이 있다', () => {
-    expect(REWIND_COPY.claim).toContain('세 번 모두 서비스 수정이 0곳');
-    expect(([1, 2, 3] as const).map((phase) => outcomeOf(snapshots[phase], 'agile').count)).toEqual([0, 0, 0]);
-    expect(outcomeOf(snapshots[0], 'agile').count).toBeGreaterThan(0);
+  it('이야기는 앞으로만 간다: 초기 준비 → NIST → KpqC → 긴급 교체 → 요약', () => {
+    expect(PHASES.map((phase) => `${PHASE_COPY[phase].mark} ${PHASE_COPY[phase].step}`)).toEqual([
+      '① 초기 준비', '② NIST', '③ KpqC', '④ 긴급 교체',
+    ]);
+    expect(PHASES.map((phase) => PHASE_COPY[phase].next)).toEqual([
+      '다음: NIST PQC', '다음: KpqC 병행', '다음: 긴급 교체', '다음: 요약',
+    ]);
+  });
+
+  it('① 장면은 두 회사의 선택으로 끝난다', () => {
+    const { title, labels, todo, enter } = SCENE_COPY[0];
+    expect(title).toBe('암호는 앞으로 또 바뀐다');
+    expect(Object.values(labels)).toEqual(['지금 상태', '다가올 변화', '두 회사의 선택']);
+    expect(todo).toEqual({ simple: '지금 잘 되니 그냥 둔다', agile: '바뀔 때를 대비해 둔다' });
+    expect(enter).toBe('두 회사의 준비 보기');
   });
 
   it('두 방식의 이름', () => {
@@ -116,7 +127,7 @@ describe('화면 문구가 엔진 데이터와 일치하는지', () => {
         const agile = statusOf(snapshots[phase], id, 'agile').kind;
         const reason = reasonOf(snapshots[phase], id);
         if (agile === 'edit') expect(reason, `${phase}/${id}`).toBeUndefined();
-        else if (simple === 'edit') expect(reason, `${phase}/${id}`).toMatch(/덕분$/u);
+        else if (simple === 'edit') expect(reason, `${phase}/${id}`).toMatch(/^①에서 준비한 .+ 덕분$/u);
         else expect(reason, `${phase}/${id}`).toBe('이번엔 양쪽 같음');
       }
     }

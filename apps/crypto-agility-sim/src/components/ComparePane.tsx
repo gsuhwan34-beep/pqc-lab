@@ -13,7 +13,7 @@ import {
   statusOf,
 } from './plainCopy';
 import { ARCH, ARCHS, ARCH_FILL, NODE, cx } from './theme';
-import { ArchTitle, StatusChip } from './ui';
+import { ArchTitle, Marked, StatusChip } from './ui';
 
 interface ComparePaneProps {
   snapshot: PhaseSnapshot;
@@ -76,8 +76,12 @@ function ArchHead({
 }) {
   const ref = useRef<HTMLElement>(null);
   const stuck = useStuck(ref);
-  const { count, verb, notes } = outcomeOf(snapshot, arch);
-  const countTone = count > 0 && 'text-edit-glow';
+  const { headline, count, verb, notes } = outcomeOf(snapshot, arch);
+  const result = headline ?? (
+    <>
+      <span className={cx(count > 0 && 'text-edit-glow')}>{count}곳</span> {verb}
+    </>
+  );
 
   return (
     <header
@@ -95,17 +99,28 @@ function ArchHead({
         )}
       >
         <ArchTitle arch={arch} as="h3" />
-        <div className="flex flex-col gap-x-4 gap-y-1.5 xl:flex-row xl:items-end">
-          <p className="tnum text-[56px] leading-[56px] font-extrabold tracking-[-0.03em] whitespace-nowrap">
-            <span className="sr-only">서비스 </span>
-            <span className={cx(countTone)}>{count}곳</span> {verb}
-          </p>
-          <ul className="flex flex-wrap gap-x-3 text-13 font-semibold whitespace-nowrap text-white/90 xl:flex-col xl:pb-1 xl:text-sm">
-            {notes.map((note) => (
-              <li key={note}>{note}</li>
-            ))}
-          </ul>
-        </div>
+        {headline ? (
+          <div>
+            <p className="text-[48px] leading-[50px] font-extrabold tracking-[-0.03em] whitespace-nowrap xl:text-[42px] xl:leading-[42px]">
+              {result}
+            </p>
+            <p className="mt-1 text-13 font-semibold text-white/90 xl:text-15 xl:leading-5">
+              {notes.join(' · ')}
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-x-4 gap-y-1.5 xl:flex-row xl:items-end">
+            <p className="tnum text-[56px] leading-[56px] font-extrabold tracking-[-0.03em] whitespace-nowrap">
+              <span className="sr-only">서비스 </span>
+              {result}
+            </p>
+            <ul className="flex flex-wrap gap-x-3 text-13 font-semibold whitespace-nowrap text-white/90 xl:flex-col xl:pb-1 xl:text-sm">
+              {notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
       <p
         aria-hidden
@@ -116,7 +131,7 @@ function ArchHead({
       >
         <span className="text-base font-bold tracking-tight xl:text-[22px]">{ARCH[arch].label}</span>
         <span className="tnum text-2xl font-extrabold tracking-tight xl:text-[32px]">
-          <span className={cx(countTone)}>{count}곳</span> {verb}
+          {result}
         </span>
       </p>
     </header>
@@ -146,7 +161,7 @@ function Column({
           <StatusChip kind={status.kind} size="lg">
             {status.badge}
           </StatusChip>
-          {reason}
+          {reason && <Marked>{reason}</Marked>}
         </p>
         <div className="px-4 pt-2.5">
           <PlaceDiagram phase={phase} nodeId={nodeId} arch={arch} />
