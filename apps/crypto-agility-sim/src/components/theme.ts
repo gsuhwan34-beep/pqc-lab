@@ -1,25 +1,29 @@
 import {
-  Code2,
   Cpu,
-  Hammer,
-  RefreshCw,
+  CreditCard,
+  Database,
+  DraftingCompass,
+  Equal,
+  FileCode2,
+  KeyRound,
+  Minus,
+  MonitorSmartphone,
   SlidersHorizontal,
-  TableProperties,
+  TriangleAlert,
+  Waypoints,
   type LucideIcon,
 } from 'lucide-react';
 import type {
+  AgilityPillar,
   Arch,
-  ChangeKind,
-  NodeState,
+  NodeId,
+  NodeImpact,
+  NodeMeta,
   Phase,
-  SizeCheckResult,
+  PhaseSnapshot,
+  SizeCheck,
   SizeLimitKey,
 } from '../types/simulator';
-
-/** 증가분 표기: 0은 부호 없이 쓴다. */
-export function formatDelta(value: number): string {
-  return value > 0 ? `+${value}` : '0';
-}
 
 /** 0~3은 시뮬레이션 단계, 4는 요약 화면. */
 export type Stage = Phase | 4;
@@ -28,140 +32,85 @@ export const SUMMARY_STAGE = 4 as const;
 export const PHASES: readonly Phase[] = [0, 1, 2, 3];
 export const ARCHS: readonly Arch[] = ['simple', 'agile'];
 
+export interface Selection {
+  nodeId: NodeId;
+  arch: Arch;
+}
+
 export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
 }
 
-export const ARCH: Record<Arch, { label: string; short: string; color: string; swatch: string }> = {
-  simple: {
-    label: '단순 알고리즘 교체',
-    short: '단순 알고리즘 교체',
-    color: '#475569',
-    swatch: 'bg-simple',
-  },
-  agile: {
-    label: '암호 계층 분리 (Crypto-Agility)',
-    short: '암호 계층 분리',
-    color: '#2563eb',
-    swatch: 'bg-agile',
-  },
+export const ARCH: Record<Arch, { label: string; short: string; swatch: string }> = {
+  simple: { label: '단순 알고리즘 교체', short: '단순 알고리즘 교체', swatch: 'bg-simple' },
+  agile: { label: '암호 계층 분리 (Crypto-Agility)', short: '암호 계층 분리', swatch: 'bg-agile' },
 };
 
-/**
- * 화면용 상태 톤. 엔진의 `blocked`를 둘로 나눈다.
- * - constraint: 펌웨어·구형 앱·경로 MTU처럼 점검이 필요한 제약
- * - blocked: 저장·전송 한도를 실제로 넘은 상태
- */
-export type Tone = 'unchanged' | 'config' | 'code' | 'constraint' | 'blocked';
-
-export const TONE_ORDER: readonly Tone[] = [
-  'unchanged',
-  'config',
-  'code',
-  'constraint',
-  'blocked',
-];
-
-export const TONE: Record<Tone, { legend: string; badge: string; block: string }> = {
-  unchanged: {
-    legend: '변경 없음',
-    badge: 'border-slate-200 bg-slate-50 text-slate-600',
-    block: 'bg-slate-100 border-slate-200',
-  },
-  config: {
-    legend: '정책 변경',
-    badge: 'border-teal-200 bg-teal-50 text-teal-800',
-    block: 'bg-config border-config',
-  },
-  code: {
-    legend: '코드 수정·구축',
-    badge: 'border-amber-200 bg-amber-50 text-amber-800',
-    block: 'bg-code border-code',
-  },
-  constraint: {
-    legend: '제약·점검',
-    badge: 'border-red-200 bg-white text-red-700',
-    block: 'bg-red-100 border-red-300 text-red-700',
-  },
-  blocked: {
-    legend: '크기 초과',
-    badge: 'border-red-200 bg-red-50 text-red-700',
-    block: 'bg-blocked border-blocked text-white',
-  },
+/** tone은 `--tone` 변수를 지정하는 클래스다. 카드·배지·점이 모두 이 변수로 칠해진다. */
+export const IMPACT: Record<NodeImpact, { tone: string; icon: LucideIcon }> = {
+  unchanged: { tone: '[--tone:var(--color-simple)]', icon: Minus },
+  upfront_design: { tone: '[--tone:var(--color-build)]', icon: DraftingCompass },
+  policy_only: { tone: '[--tone:var(--color-policy)]', icon: SlidersHorizontal },
+  code_redeploy: { tone: '[--tone:var(--color-edit)]', icon: FileCode2 },
+  schema_break: { tone: '[--tone:var(--color-breach)]', icon: TriangleAlert },
+  shared_infra: { tone: '[--tone:var(--color-shared)]', icon: Equal },
 };
 
-/** 경로 MTU는 TCP가 분할하므로 실패가 아니라 점검 대상으로 본다. */
-export function hasHardLimit(state: NodeState): boolean {
-  return state.sizeChecks.some(
-    (check) => check.result === 'exceeded' && check.limitKey !== 'networkMtu',
-  );
+export const NODE: Record<NodeId, { short: string; icon: LucideIcon }> = {
+  client: { short: '모바일·웹', icon: MonitorSmartphone },
+  gateway: { short: 'API 게이트웨이', icon: Waypoints },
+  auth: { short: '인증·서명', icon: KeyRound },
+  api: { short: '결제 API', icon: CreditCard },
+  storage: { short: 'DB·스토리지', icon: Database },
+  hsm: { short: 'HSM·KMS', icon: Cpu },
+};
+
+export function splitLayers(nodes: NodeMeta[]): { services: NodeMeta[]; infra: NodeMeta[] } {
+  return {
+    services: nodes.filter((node) => node.layer !== 'infra'),
+    infra: nodes.filter((node) => node.layer === 'infra'),
+  };
 }
 
-export function toneOf(state: NodeState): Tone {
-  if (state.status !== 'blocked') return state.status;
-  return hasHardLimit(state) ? 'blocked' : 'constraint';
-}
-export const KIND_ORDER: readonly ChangeKind[] = [
-  'code',
-  'schema',
-  'config',
-  'deploy',
-  'firmware',
-  'upfront',
-];
+export type ResponseKind = 'edit' | 'build' | 'policy' | 'none';
 
-export const KIND: Record<
-  ChangeKind,
-  { label: string; short: string; long: string; icon: LucideIcon; badge: string }
-> = {
-  code: {
-    label: '코드',
-    short: '코드',
-    long: '소스코드 수정',
-    icon: Code2,
-    badge: 'border-amber-200 bg-amber-50 text-amber-800',
-  },
-  schema: {
-    label: '스키마',
-    short: '스키마',
-    long: '컬럼·포맷·스키마 변경',
-    icon: TableProperties,
-    badge: 'border-amber-200 bg-amber-50 text-amber-800',
-  },
-  config: {
-    label: '정책·설정',
-    short: '정책',
-    long: '중앙 정책·설정 변경',
-    icon: SlidersHorizontal,
-    badge: 'border-teal-200 bg-teal-50 text-teal-800',
-  },
-  deploy: {
-    label: '재배포',
-    short: '재배포',
-    long: '재빌드·재배포',
-    icon: RefreshCw,
-    badge: 'border-slate-200 bg-slate-50 text-slate-700',
-  },
-  firmware: {
-    label: '펌웨어·앱',
-    short: '펌웨어',
-    long: '펌웨어·구형 앱 업데이트',
-    icon: Cpu,
-    badge: 'border-slate-200 bg-slate-50 text-slate-700',
-  },
-  upfront: {
-    label: '초기 구축',
-    short: '초기구축',
-    long: '초기 분리 설계·구축',
-    icon: Hammer,
-    badge: 'border-blue-200 bg-blue-50 text-blue-800',
-  },
+export interface ResponseScope {
+  kind: ResponseKind;
+  /** 서비스 쪽에서 손대야 하는 노드. 정책만 바뀌거나 변경이 없으면 빈 배열. */
+  touched: NodeId[];
+}
+
+/** 초기 설계 투자와 교체 때마다 반복되는 코드 수정을 섞지 않고 구분한다. */
+export function responseScope(
+  snapshot: PhaseSnapshot,
+  arch: Arch,
+  services: NodeMeta[],
+): ResponseScope {
+  const summary = snapshot.summaries[arch];
+  const ids = services.map((node) => node.id);
+  const upfront = ids.filter((id) => snapshot.nodes[id][arch].impact === 'upfront_design');
+  if (upfront.length > 0) return { kind: 'build', touched: upfront };
+
+  const edited = ids.filter((id) => summary.codeTouchNodes.includes(id));
+  if (edited.length > 0) return { kind: 'edit', touched: edited };
+
+  const byPolicy =
+    summary.policyTouchNodes.length > 0 || snapshot.blueprints[arch].centralLayerChanged;
+  return { kind: byPolicy ? 'policy' : 'none', touched: [] };
+}
+
+export const RESPONSE: Record<ResponseKind, { caption: string; tone: string }> = {
+  edit: { caption: '코드·스키마 수정', tone: IMPACT.code_redeploy.tone },
+  build: { caption: '초기 분리 설계·구축', tone: IMPACT.upfront_design.tone },
+  policy: { caption: '중앙 정책만 변경', tone: IMPACT.policy_only.tone },
+  none: { caption: '변경 없음', tone: IMPACT.unchanged.tone },
 };
 
-export const SIZE_RESULT: Record<SizeCheckResult, { label: string; badge: string }> = {
-  ok: { label: '한도 이내', badge: TONE.unchanged.badge },
-  near: { label: '한도 근접', badge: TONE.code.badge },
-  exceeded: { label: '크기 초과', badge: TONE.blocked.badge },
+export const CHECKPOINT: Record<AgilityPillar, string> = {
+  abstraction: '서비스 코드가 알고리즘 이름 대신 공통 인터페이스만 호출하는가',
+  variableSizing: '서명·키를 담는 컬럼과 토큰 형식에 고정 길이가 남아 있지 않은가',
+  dualVersioning: '저장된 서명마다 alg_id와 키 버전이 있고 두 알고리즘을 함께 검증할 수 있는가',
+  cbomVisibility: '특정 알고리즘을 쓰는 서비스·키·인증서 목록을 바로 조회할 수 있는가',
 };
 
 export const LIMIT_ORDER: readonly SizeLimitKey[] = [
@@ -174,41 +123,22 @@ export const LIMIT_ORDER: readonly SizeLimitKey[] = [
 /** min/max/fallback은 엔진이 해당 단계에 값을 주지 않을 때만 쓰는 기본 범위. */
 export const LIMIT: Record<
   SizeLimitKey,
-  { label: string; hint: string; min: number; max: number; fallback: number }
+  { label: string; min: number; max: number; fallback: number }
 > = {
-  dbSignatureColumn: {
-    label: 'DB 서명 컬럼 길이',
-    hint: '서명 값을 저장하는 컬럼의 최대 길이',
-    min: 64,
-    max: 8192,
-    fallback: 64,
-  },
-  httpCookieLimit: {
-    label: 'HTTP 쿠키 한도',
-    hint: '브라우저가 쿠키 1개에 허용하는 크기',
-    min: 1024,
-    max: 8192,
-    fallback: 4096,
-  },
-  httpHeaderLimit: {
-    label: 'HTTP 헤더 한도',
-    hint: '프록시·서버의 요청 헤더 버퍼 크기',
-    min: 2048,
-    max: 32768,
-    fallback: 8192,
-  },
-  networkMtu: {
-    label: '네트워크 MTU',
-    hint: '패킷 1개에 담을 수 있는 크기',
-    min: 576,
-    max: 9000,
-    fallback: 1500,
-  },
+  dbSignatureColumn: { label: 'DB 서명 컬럼', min: 64, max: 65_535, fallback: 256 },
+  httpCookieLimit: { label: 'HTTP 쿠키', min: 256, max: 8_192, fallback: 4_096 },
+  httpHeaderLimit: { label: 'HTTP 헤더', min: 256, max: 32_768, fallback: 8_192 },
+  networkMtu: { label: '네트워크 MTU', min: 576, max: 9_000, fallback: 1_500 },
 };
 
-/** 이 단계에서 무언가 바뀌었거나 제약이 걸린 상태인지. */
-export function isTouched(state: NodeState): boolean {
-  return state.changes.length > 0 || state.status !== 'unchanged';
+/** 경로 MTU는 TCP가 나눠 보내므로 실패가 아니라 점검 대상으로 표기한다. */
+export function sizeVerdict(check: SizeCheck): { label: string; tone: string } {
+  if (check.result === 'ok') return { label: '한도 이내', tone: IMPACT.policy_only.tone };
+  if (check.result === 'near') return { label: '한도 근접', tone: IMPACT.code_redeploy.tone };
+  const gap = formatBytes(check.totalBytes - check.limitBytes);
+  return check.limitKey === 'networkMtu'
+    ? { label: `${gap} 초과 · 분할 점검`, tone: IMPACT.code_redeploy.tone }
+    : { label: `한도 ${gap} 초과`, tone: IMPACT.schema_break.tone };
 }
 
 const numberFormat = new Intl.NumberFormat('ko-KR');
@@ -224,14 +154,4 @@ export function formatBytes(value: number): string {
 /** 엔진 라벨에 화살표가 포함돼 있어도 아이콘과 중복되지 않게 제거한다. */
 export function trimArrow(label: string): string {
   return label.replace(/\s*(→|->|›|»)\s*$/u, '');
-}
-
-export function uniqueBy<T>(items: readonly T[], key: (item: T) => string): T[] {
-  const seen = new Set<string>();
-  return items.filter((item) => {
-    const id = key(item);
-    if (seen.has(id)) return false;
-    seen.add(id);
-    return true;
-  });
 }

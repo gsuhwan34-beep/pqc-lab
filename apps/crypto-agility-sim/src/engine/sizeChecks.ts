@@ -22,12 +22,16 @@ export function tlsGroupFor(phase: Phase) {
   return phase === 0 ? 'X25519' : 'X25519MLKEM768';
 }
 
-const CLAIMS_AND_HEADER = 260;
+// Scenario budgets, independent of the standardised key/signature lengths.
+// The two header/payload segments are already encoded before adding the dots.
+const ENCODED_HEADER_AND_PAYLOAD = 260;
 const JWS_SEPARATORS = 2;
 const SESSION_ID = 32;
 const X25519_SHARE = 32;
 const ML_KEM_768_KEY = 1_184;
-const CLIENT_HELLO_OVERHEAD = 344;
+// Project the IP datagram size *if* all of ClientHello were sent at once.
+// This includes IP, TCP, TLS framing and all other ClientHello fields.
+const NON_SHARE_BYTES = 344;
 
 type Boundary = Pick<SizeCheck,
   'limitKey' | 'field' | 'algorithm' | 'rawBytes' | 'encodedBytes' | 'overheadBytes'
@@ -48,7 +52,7 @@ function evaluate(boundary: Boundary, overrides: SizeLimitOverrides, phase: Phas
   const custom = override !== undefined && Number.isSafeInteger(override) && override >= 0;
   const limitBytes = custom ? override : boundary.limitBytes;
   const result = classifySize(totalBytes, limitBytes);
-  const verdict = result === 'exceeded' ? '한도 초과' : result === 'near' ? '한도의 85% 초과' : '한도 이내';
+  const verdict = result === 'exceeded' ? '한도 초과' : result === 'near' ? '한도 근접' : '한도 이내';
   const signatureOnly = limitKey === 'httpCookieLimit' && overheadBytes > 0 && encodedBytes > limitBytes;
 
   return {
@@ -76,22 +80,22 @@ function tokenBoundary(
   const unit = cookie ? '인증 쿠키' : 'HTTP 인증 헤더';
   return {
     limitKey,
-    field: useReference ? `${unit} (세션 ID)` : `${unit} (JWT 전체)`,
+    field: useReference ? `${unit} (세션 ID)` : `${unit} (서명 토큰 값)`,
     algorithm: useReference ? '참조 토큰 (opaque ID)' : signature.algorithm,
     rawBytes,
     encodedBytes: base64url(rawBytes),
-    overheadBytes: useReference ? 0 : CLAIMS_AND_HEADER + JWS_SEPARATORS,
+    overheadBytes: useReference ? 0 : ENCODED_HEADER_AND_PAYLOAD + JWS_SEPARATORS,
     limitBytes: cookie ? 4_096 : 8_192,
     limitSource: cookie
       ? 'RFC 6265 §6.1 최소 지원 권고값을 예시 상한으로 적용'
-      : '리버스 프록시의 헤더 예산 가정',
-    minLimit: 256,
+      : '프록시에서 토큰 값에 할당한 예시 한도',
+    minLimit: 1,
     maxLimit: cookie ? 8_192 : 32_768,
     note: useReference
-      ? '서명은 서버에 보관하고 세션 ID만 전달합니다.'
+      ? '서명은 서버에 보관하고 32 B 세션 ID를 Base64url로 인코딩한 43 B 값만 전달합니다.'
       : cookie
-        ? 'JWT 외에 쿠키 이름과 속성에도 공간이 필요합니다.'
-        : 'JWT에 헤더·클레임 260 B와 구분점 2 B를 더했습니다. 다른 쿠키·필드는 별도입니다.',
+        ? '인코딩한 헤더·페이로드 260 B와 구분점 2 B를 포함합니다. 쿠키 이름·속성은 별도입니다.'
+        : '인코딩한 헤더·페이로드 260 B와 구분점 2 B를 포함합니다. HTTP 필드명과 접두어는 별도입니다.',
   };
 }
 
@@ -109,18 +113,18 @@ export function evaluateCustomSizeChecks(
   // Its direct-replacement fixes (a wider column and a session cookie) carry
   // forward. The internal bearer token is still inline in that architecture.
   const columnLimit = agile ? 65_535 : phase < 2 ? 256 : 8_192;
-  const keyShare = X25519_SHARE + (phase === 0 ? 0 : ML_KEM_768_KEY);
+  const keyShare = phase === 0 ? X25519_SHARE : ML_KEM_768_KEY + X25519_SHARE;
   const boundaries: Boundary[] = [
     {
       limitKey: 'dbSignatureColumn',
-      field: agile ? '서명 원문 (BLOB)' : `서명 텍스트 (기존 VARCHAR(${columnLimit}))`,
+      field: agile ? '서명 원문 (BLOB)' : '서명 텍스트 (VARCHAR)',
       algorithm: signature.algorithm,
       rawBytes: signature.rawBytes,
       encodedBytes: agile ? signature.rawBytes : base64url(signature.rawBytes),
       overheadBytes: 0,
       limitBytes: columnLimit,
-      limitSource: agile ? '예시 BLOB 컬럼의 바이트 한도' : '기존 VARCHAR 컬럼의 ASCII 문자 수',
-      minLimit: 64,
+      limitSource: agile ? '예시 BLOB 컬럼의 바이트 한도' : `예시 VARCHAR(${columnLimit}) 컬럼의 ASCII 문자 수`,
+      minLimit: 1,
       maxLimit: 65_535,
       note: agile ? 'alg_id는 별도 컬럼에 두고 서명을 바이너리로 저장합니다.'
         : 'Base64url 문자열은 한 글자마다 1 B를 사용합니다.',
@@ -129,16 +133,16 @@ export function evaluateCustomSizeChecks(
     tokenBoundary(phase, 'httpHeaderLimit', agile),
     {
       limitKey: 'networkMtu',
-      field: 'TLS ClientHello (key_share 포함)',
+      field: 'TLS ClientHello 단일 패킷 예상 크기',
       algorithm: tlsGroupFor(phase),
       rawBytes: keyShare,
       encodedBytes: keyShare,
-      overheadBytes: CLIENT_HELLO_OVERHEAD,
+      overheadBytes: NON_SHARE_BYTES,
       limitBytes: 1_500,
-      limitSource: 'RFC 894 이더넷 MTU 예시 · TLS 레코드 크기와 비교',
+      limitSource: 'RFC 894 이더넷 IP MTU 예시',
       minLimit: 576,
       maxLimit: 9_000,
-      note: '키 외 확장 등을 344 B로 가정합니다. MTU 초과 시 TCP 분할 수신을 점검합니다.',
+      note: '클라이언트 키 교환 값 외에 IP·TCP·TLS 헤더와 나머지 필드로 344 B를 가정합니다. TCP 분할이 가능합니다.',
     },
   ];
   return boundaries.map(boundary => evaluate(boundary, overrides, phase, arch));
@@ -154,5 +158,5 @@ const NODE_LIMITS: Record<NodeId, SizeLimitKey[]> = {
 };
 
 export function checksForNode(node: NodeId, checks: SizeCheck[]): SizeCheck[] {
-  return NODE_LIMITS[node].flatMap(key => checks.filter(check => check.limitKey === key));
+  return checks.filter(check => NODE_LIMITS[node].includes(check.limitKey));
 }

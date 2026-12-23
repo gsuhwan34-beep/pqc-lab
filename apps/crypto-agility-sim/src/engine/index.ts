@@ -1,52 +1,51 @@
 import type {
-  Arch, CodeDiff, NodeId, NodeMeta, NodeState, Phase, PhaseMeta, PhaseSnapshot,
-  PhaseTotals, SimulatorEngine,
+  Arch, ArchPhaseSummary, CodeDiff, NodeId, NodeImpact, NodeMeta, NodeState,
+  Phase, PhaseMeta, PhaseSnapshot, SimulatorEngine, SizeCheck,
 } from '../types/simulator';
-import { blueprint, nodes, nodeStates, phases } from './data';
+import { blueprint, nodes, nodeStates, phases, responses } from './data';
 import { makeDiff } from './diffs';
 import { getAllEvidence, getEvidence } from './evidence';
 import { evaluateCustomSizeChecks } from './sizeChecks';
 
 export { getAllEvidence, getEvidence, evaluateCustomSizeChecks };
 
-function emptyCounts(): PhaseTotals['byKind'] {
-  return { code: 0, config: 0, schema: 0, firmware: 0, deploy: 0, upfront: 0 };
-}
-
 function summarize(
-  phase: Phase, arch: Arch, states: Record<NodeId, NodeState>, previous?: PhaseTotals,
-): PhaseTotals {
-  const rows = Object.values(states);
-  const delta = rows.reduce((count, row) => count + row.changes.length, 0);
-  const byKind = emptyCounts();
-  const cumulativeByKind = previous ? { ...previous.cumulativeByKind } : emptyCounts();
-  for (const row of rows) {
-    for (const { kind } of row.changes) {
-      byKind[kind]++;
-      cumulativeByKind[kind]++;
-    }
-  }
+  phase: Phase, arch: Arch, states: Record<NodeId, NodeState>, checks: SizeCheck[],
+): ArchPhaseSummary {
+  const affected = (...impacts: NodeImpact[]) => nodes
+    .map(node => node.id)
+    .filter(id => impacts.includes(states[id].impact));
+
   return {
-    phase, arch, delta, cumulative: (previous?.cumulative ?? 0) + delta,
-    byKind, cumulativeByKind, upfront: byKind.upfront,
-    blockedNodes: rows.filter(row => row.status === 'blocked').length,
+    phase, arch,
+    // The initial adapters and schema are real service changes, visible in phase 0.
+    codeTouchNodes: affected('upfront_design', 'code_redeploy', 'schema_break'),
+    policyTouchNodes: affected('policy_only'),
+    sharedConstraintNodes: affected('shared_infra'),
+    // Multiple nodes can encounter the same limit. Each boundary is tested once.
+    sizeExceededCount: checks.filter(check => check.result === 'exceeded').length,
+    ...responses[arch][phase],
   };
 }
 
-function buildSnapshot(meta: PhaseMeta, previous?: PhaseSnapshot): PhaseSnapshot {
+function buildSnapshot(meta: PhaseMeta): PhaseSnapshot {
   const { phase } = meta;
-  const simple = nodeStates(phase, 'simple');
-  const agile = nodeStates(phase, 'agile');
+  const sizeChecks = {
+    simple: evaluateCustomSizeChecks({}, phase, 'simple'),
+    agile: evaluateCustomSizeChecks({}, phase, 'agile'),
+  };
+  const simple = nodeStates(phase, 'simple', sizeChecks.simple);
+  const agile = nodeStates(phase, 'agile', sizeChecks.agile);
   const pair = (id: NodeId) => ({ simple: simple[id], agile: agile[id] });
   return {
-    phase, meta,
+    phase, meta, sizeChecks,
     nodes: {
       client: pair('client'), gateway: pair('gateway'), auth: pair('auth'),
       api: pair('api'), storage: pair('storage'), hsm: pair('hsm'),
     },
-    totals: {
-      simple: summarize(phase, 'simple', simple, previous?.totals.simple),
-      agile: summarize(phase, 'agile', agile, previous?.totals.agile),
+    summaries: {
+      simple: summarize(phase, 'simple', simple, sizeChecks.simple),
+      agile: summarize(phase, 'agile', agile, sizeChecks.agile),
     },
     blueprints: {
       simple: blueprint(phase, 'simple', simple),
@@ -55,13 +54,10 @@ function buildSnapshot(meta: PhaseMeta, previous?: PhaseSnapshot): PhaseSnapshot
   };
 }
 
-// Compile the small scenario once. Mutable UI values never escape back into
-// these templates, so revisiting a phase is independent of navigation order.
-const snapshots: PhaseSnapshot[] = [];
+// No dependence on navigation order or on the user's what-if limits.
+const snapshots = phases.map(buildSnapshot);
 const diffs = new Map<string, CodeDiff>();
-for (const meta of phases) {
-  const snapshot = buildSnapshot(meta, snapshots.at(-1));
-  snapshots.push(snapshot);
+for (const snapshot of snapshots) {
   for (const pair of Object.values(snapshot.nodes)) {
     for (const state of [pair.simple, pair.agile]) {
       if (state.diffId) diffs.set(state.diffId, makeDiff(state.diffId, state));
@@ -85,16 +81,12 @@ export function getSnapshot(phase: Phase): PhaseSnapshot {
   return structuredClone(snapshots[phase]);
 }
 
-export function getTotals(): PhaseTotals[] {
-  return structuredClone(snapshots.flatMap(({ totals }) => [totals.simple, totals.agile]));
-}
-
 export function getDiff(id: string): CodeDiff | undefined {
   const diff = diffs.get(id);
   return diff && { ...diff };
 }
 
 export const simulatorEngine: SimulatorEngine = {
-  getAllPhases, getPhaseMeta, getNodes, getSnapshot, getTotals,
+  getAllPhases, getPhaseMeta, getNodes, getSnapshot,
   getDiff, getEvidence, getAllEvidence, evaluateCustomSizeChecks,
 };

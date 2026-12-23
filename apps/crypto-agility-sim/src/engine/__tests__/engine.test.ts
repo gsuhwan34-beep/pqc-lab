@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type {
-  Arch, ChangeKind, NodeId, Phase, SizeLimitKey, SizeLimitOverrides,
+  Arch, NodeId, NodeImpact, Phase, SizeLimitKey, SizeLimitOverrides,
 } from '../../types/simulator';
 import {
   evaluateCustomSizeChecks, getAllEvidence, getAllPhases, getDiff, getEvidence,
-  getNodes, getPhaseMeta, getSnapshot, getTotals, simulatorEngine,
+  getNodes, getPhaseMeta, getSnapshot, simulatorEngine,
 } from '../index';
 import { classifySize } from '../sizeChecks';
 
 const phases = [0, 1, 2, 3] as const;
 const architectures = ['simple', 'agile'] as const;
 const nodeIds = ['client', 'gateway', 'auth', 'api', 'storage', 'hsm'] as const;
-const kinds: ChangeKind[] = ['code', 'config', 'schema', 'firmware', 'deploy', 'upfront'];
 const limitKeys: SizeLimitKey[] = ['dbSignatureColumn', 'httpCookieLimit', 'httpHeaderLimit', 'networkMtu'];
 const pillars = ['abstraction', 'variableSizing', 'dualVersioning', 'cbomVisibility'];
 const scenarios = phases.flatMap(phase => architectures.map(arch => ({ phase, arch })));
@@ -32,7 +31,7 @@ function measure(
 describe('public simulator contract', () => {
   it('exports each named function through the same engine object', () => {
     expect(simulatorEngine).toEqual({
-      getAllPhases, getPhaseMeta, getNodes, getSnapshot, getTotals, getDiff,
+      getAllPhases, getPhaseMeta, getNodes, getSnapshot, getDiff,
       getEvidence, getAllEvidence, evaluateCustomSizeChecks,
     });
   });
@@ -49,10 +48,11 @@ describe('public simulator contract', () => {
     expect(timeline.map(meta => meta.isAssumption)).toEqual([false, false, false, true]);
     expect(getPhaseMeta(3)).toMatchObject({
       assumptionBadge: '가정 시나리오',
-      referenceNote: '2022년 고전 컴퓨터로 해독된 NIST PQC 후보 SIKE 사례 참고 (가정 시나리오)',
+      referenceNote: expect.stringMatching(/2022년.*SIKE.*가정/),
     });
     for (const phase of phases) {
       expect(getPhaseMeta(phase)).toEqual(timeline[phase]);
+      expect(timeline[phase].triggerContext).toMatch(/^[^\r\n]+$/);
       expect(getSnapshot(phase).meta).toEqual(timeline[phase]);
     }
   });
@@ -73,158 +73,136 @@ describe('public simulator contract', () => {
   it.each(scenarios)('builds six complete $arch states and a blueprint in phase $phase', ({ arch, phase }) => {
     const snapshot = getSnapshot(phase);
     expect(snapshot.phase).toBe(phase);
+    expect(Object.keys(snapshot).sort()).toEqual(['blueprints', 'meta', 'nodes', 'phase', 'sizeChecks', 'summaries']);
     expect(Object.keys(snapshot.nodes)).toEqual(nodeIds);
     for (const nodeId of nodeIds) {
       const pair = snapshot.nodes[nodeId];
       expect(Object.keys(pair)).toEqual(architectures);
       const state = pair[arch];
       expect(state).toMatchObject({ phase, arch, nodeId });
+      expect(Object.keys(state).sort()).toEqual([
+        'actionSummary', 'algorithms', 'arch', 'constraints', 'diffId', 'hasSizeExceeded',
+        'impact', 'impactLabel', 'nodeId', 'phase', 'snippetPreview',
+      ]);
       expect(state.algorithms.length).toBeGreaterThan(0);
-      expect(state.statusLabel.trim()).not.toBe('');
+      expect(new Set(state.algorithms).size).toBe(state.algorithms.length);
+      expect(state.impactLabel).toMatch(/[가-힣]/);
       expect(state.snippetPreview).toMatch(/^[^\r\n]+$/);
-      expect(state.hasSizeExceeded).toBe(state.sizeChecks.some(check => check.result === 'exceeded'));
-      expect(state.status === 'blocked').toBe(state.hasSizeExceeded || state.constraints.length > 0);
-      expect(state.constraints.every(item => item.label && item.detail)).toBe(true);
+      expect(state.actionSummary).toMatch(/^[^\r\n]+$/);
+      expect(state.constraints.every(item => item.id && item.label && item.detail)).toBe(true);
+      expect(new Set(state.constraints.map(item => item.id)).size).toBe(state.constraints.length);
     }
     const bp = snapshot.blueprints[arch];
     const agile = arch === 'agile';
     expect(bp).toMatchObject({
       arch, phase, hasCentralLayer: agile,
       label: agile ? '암호 계층 분리 (Crypto-Agility)' : '단순 알고리즘 교체',
+      centralLayerChanged: agile && snapshot.nodes.auth[arch].impact !== 'unchanged',
     });
     expect(bp.pillars.map(p => p.id)).toEqual(pillars);
     expect(bp.pillars.every(p => p.active === agile && p.detail.length > 0)).toBe(true);
+    expect(Boolean(bp.centralLayerLabel)).toBe(agile);
     expect(Boolean(bp.centralLayerPolicy)).toBe(agile);
-    expect(bp.affectedServiceCount).toBe(getNodes().filter(node =>
-      node.layer !== 'infra' && snapshot.nodes[node.id][arch].changes.length > 0
-    ).length);
   });
 
   it('protects subsequent reads from caller mutations and navigation order', () => {
     const first = getSnapshot(1);
     const edited = getSnapshot(1);
-    edited.nodes.auth.simple.changes[0].label = 'mutated';
-    edited.nodes.gateway.agile.sizeChecks[0].limitBytes = 0;
+    edited.nodes.auth.simple.impact = 'unchanged';
+    edited.nodes.gateway.agile.constraints.length = 0;
     edited.nodes.storage.simple.algorithms.length = 0;
     edited.blueprints.agile.pillars[0].label = '';
     edited.meta.evidenceIds.length = 0;
-    edited.totals.simple.cumulativeByKind.code = -1;
+    edited.sizeChecks.agile[0].limitBytes = 0;
+    edited.summaries.simple.codeTouchNodes.length = 0;
     getAllPhases()[1].evidenceIds.splice(0);
+    getPhaseMeta(1).evidenceIds.splice(0);
     getNodes()[0].name = '';
-    const totals = getTotals();
-    const original = getTotals();
-    totals[0].byKind.code = 999;
     getSnapshot(3);
     getSnapshot(0);
     expect(getSnapshot(1)).toEqual(first);
     expect(getNodes()[0].name).toBe('모바일·웹 클라이언트');
     expect(getAllPhases()[1]).toEqual(first.meta);
-    expect(getTotals()).toEqual(original);
   });
 });
 
-describe('change accounting', () => {
-  it('has one chronological total per phase and architecture', () => {
-    expect(getTotals().map(({ phase, arch }) => ({ phase, arch }))).toEqual(scenarios);
+describe('architectural impact', () => {
+  it.each(scenarios)('derives the $arch phase $phase summary from the six nodes and unique checks', ({ arch, phase }) => {
+    const { nodes, summaries, sizeChecks } = getSnapshot(phase);
+    const states = nodeIds.map(node => nodes[node][arch]);
+    const withImpact = (...impacts: NodeImpact[]) => states
+      .filter(state => impacts.includes(state.impact))
+      .map(state => state.nodeId);
+
+    expect(summaries[arch]).toEqual({
+      phase, arch,
+      codeTouchNodes: withImpact('upfront_design', 'code_redeploy', 'schema_break'),
+      policyTouchNodes: withImpact('policy_only'),
+      sharedConstraintNodes: withImpact('shared_infra'),
+      sizeExceededCount: sizeChecks[arch].filter(check => check.result === 'exceeded').length,
+      responseProfile: expect.stringMatching(/^[^\r\n]+$/),
+      bottleneck: expect.stringMatching(/^[^\r\n]+$/),
+    });
   });
 
-  it.each(architectures)('reconciles every delta, running total, category and blocked count for %s', arch => {
-    const history = getTotals().filter(total => total.arch === arch);
-    let cumulative = 0;
-    const allKinds: ChangeKind[] = [];
-    for (const phase of phases) {
-      const snapshot = getSnapshot(phase);
-      const rows = Object.values(snapshot.nodes).map(pair => pair[arch]);
-      const changes = rows.flatMap(row => row.changes);
-      const total = snapshot.totals[arch];
-      cumulative += changes.length;
-      allKinds.push(...changes.map(change => change.kind));
-      expect(total).toEqual(history[phase]);
-      expect(total.delta).toBe(changes.length);
-      expect(total.cumulative).toBe(cumulative);
-      expect(total.blockedNodes).toBe(rows.filter(row => row.status === 'blocked').length);
-      expect(total.upfront).toBe(changes.filter(change => change.kind === 'upfront').length);
-      expect(Object.keys(total.byKind).sort()).toEqual([...kinds].sort());
-      for (const kind of kinds) {
-        expect(total.byKind[kind]).toBe(changes.filter(change => change.kind === kind).length);
-        expect(total.cumulativeByKind[kind]).toBe(allKinds.filter(value => value === kind).length);
-      }
-      expect(Object.values(total.byKind).reduce((a, b) => a + b, 0)).toBe(total.delta);
-      expect(Object.values(total.cumulativeByKind).reduce((a, b) => a + b, 0)).toBe(total.cumulative);
+  it('represents the initial investment in all four pillars before any swap', () => {
+    const { nodes, summaries } = getSnapshot(0);
+    expect(Object.values(nodes).every(pair => pair.simple.impact === 'unchanged')).toBe(true);
+    expect(summaries.simple.codeTouchNodes).toEqual([]);
+    expect(summaries.agile.codeTouchNodes).toEqual(['gateway', 'auth', 'api', 'storage']);
+    for (const id of summaries.agile.codeTouchNodes) {
+      expect(nodes[id].agile.impact).toBe('upfront_design');
     }
+    expect(nodes.auth.agile.actionSummary).toMatch(/추상화.*alg_id/);
+    expect(nodes.api.agile.actionSummary).toContain('CBOM');
+    expect(nodes.storage.agile.actionSummary).toContain('가변 길이 BLOB');
+    expect(allStates.some(row => row.phase !== 0 && row.impact === 'upfront_design')).toBe(false);
   });
 
-  it('gives every task a distinct, reproducible ID and a reason', () => {
-    const changes = allStates.flatMap(state => state.changes);
-    const ids = changes.map(change => change.id);
-    expect(new Set(ids).size).toBe(changes.length);
-    expect(changes.every(change => change.id && change.label.trim() && change.reason.trim())).toBe(true);
-    expect(changes.every(change => !change.pillar || pillars.includes(change.pillar))).toBe(true);
-    for (const state of allStates) {
-      expect(getSnapshot(state.phase).nodes[state.nodeId][state.arch].changes).toEqual(state.changes);
+  it.each([1, 2, 3] as const)('shares legacy client and HSM requirements in phase %i', phase => {
+    const { nodes, summaries } = getSnapshot(phase);
+    for (const arch of architectures) {
+      expect(summaries[arch].sharedConstraintNodes).toEqual(['client', 'hsm']);
     }
-  });
-
-  it('exposes the initial investment, all four pillars, and the subsequent crossover', () => {
-    const baseline = getSnapshot(0);
-    const baselineRows = Object.values(baseline.nodes);
-    const investment = baselineRows.flatMap(row => row.agile.changes);
-    expect(baselineRows.every(row => row.simple.status === 'unchanged' && !row.simple.changes.length)).toBe(true);
-    expect(baseline.totals.simple.cumulative).toBe(0);
-    expect(baseline.totals.agile.cumulative).toBeGreaterThan(baseline.totals.simple.cumulative);
-    expect(investment.every(change => change.kind === 'upfront')).toBe(true);
-    expect(new Set(investment.map(change => change.pillar))).toEqual(new Set(pillars));
-    expect(investment.map(change => change.label).join(' ')).toMatch(/CBOM/);
-    const first = getSnapshot(1).totals;
-    expect(first.agile.cumulative).toBeGreaterThanOrEqual(first.simple.cumulative);
-    const last = getSnapshot(3).totals;
-    expect(last.agile.cumulative).toBeLessThan(last.simple.cumulative);
-    expect(last.agile.delta).toBeLessThan(last.simple.delta);
-  });
-
-  it.each([1, 2, 3] as const)('charges the same HSM and legacy mobile rollouts on both sides in phase %i', phase => {
-    const { nodes } = getSnapshot(phase);
     for (const id of ['client', 'hsm'] as const) {
       const { simple, agile } = nodes[id];
+      expect(simple.impact).toBe('shared_infra');
+      expect(agile.impact).toBe('shared_infra');
       const shared = simple.constraints.filter(item => item.appliesToBoth);
-      expect(shared.length).toBeGreaterThan(0);
+      expect(shared).toHaveLength(1);
+      expect(shared[0].label).toContain(id === 'hsm' ? '펌웨어' : '구형 클라이언트');
       expect(agile.constraints.filter(item => item.appliesToBoth)).toEqual(shared);
-      for (const state of [simple, agile]) {
-        const updates = state.changes.filter(item => item.kind === 'firmware');
-        expect(updates).toHaveLength(1);
-        expect(shared.some(item => item.label === updates[0].label)).toBe(true);
-      }
+      expect(getDiff(simple.diffId!)?.after).toBe(getDiff(agile.diffId!)?.after);
     }
   });
 
-  it.each([2, 3] as const)('reopens each hardcoded business service but only central policy on the agile side in phase %i', phase => {
-    const { nodes, totals } = getSnapshot(phase);
-    const services: NodeId[] = ['client', 'gateway', 'auth', 'api', 'storage'];
-    for (const node of services) {
-      const work = nodes[node].simple.changes.map(change => change.kind);
-      expect(work).toContain('code');
-      expect(work).toContain('deploy');
+  it.each([1, 2, 3] as const)('isolates the signing change to central policy in phase %i', phase => {
+    const { nodes, summaries } = getSnapshot(phase);
+    for (const id of ['auth', 'api'] as const) {
+      expect(nodes[id].simple.impact).toBe('code_redeploy');
     }
-    expect(totals.agile.byKind).toMatchObject({ code: 0, deploy: 0, schema: 0 });
-    expect(nodes.auth.agile.status).toBe('config');
-    expect(nodes.auth.agile.changes.every(change => change.kind === 'config')).toBe(true);
-    expect(nodes.storage.simple.changes.some(change => change.kind === 'schema')).toBe(true);
-    expect(nodes.storage.agile.changes).toEqual([]);
+    expect(nodes.auth.agile.impact).toBe('policy_only');
+    expect(nodes.api.agile.impact).toBe('unchanged');
+    expect(nodes.storage.agile.impact).toBe('unchanged');
+    expect(summaries.agile.codeTouchNodes).toEqual([]);
+    expect(summaries.agile.policyTouchNodes).toEqual(phase === 1 ? ['gateway', 'auth'] : ['auth']);
+    expect(nodes.storage.simple.impact).toBe(phase === 2 ? 'unchanged' : 'schema_break');
+    const gateway = { 1: 'policy_only', 2: 'unchanged', 3: 'schema_break' };
+    expect(nodes.gateway.simple.impact).toBe(gateway[phase]);
   });
 
-  it('keeps domestic signatures, key encapsulation and the emergency exception distinct', () => {
+  it('makes the simulated emergency and its remaining deployment constraints explicit', () => {
+    const { meta, nodes, summaries } = getSnapshot(3);
+    expect(meta.triggerContext).toContain('긴급 교체');
+    expect(summaries.simple.responseProfile).toMatch(/코드.*스키마.*QA.*재배포/);
+    expect(summaries.agile.responseProfile).toMatch(/CBOM.*중앙 정책.*공급자/);
+    expect(summaries.agile.bottleneck).toMatch(/HSM.*구형/);
     for (const arch of architectures) {
-      const classic = getSnapshot(0).nodes;
-      expect(classic.hsm[arch].algorithms).toContain('RSA-2048');
-      expect(classic.auth[arch].algorithms).toContain('ECDSA P-256');
-      expect(classic.gateway[arch].algorithms).toContain('X25519');
-      const domestic = getSnapshot(2).nodes;
-      expect(domestic.auth[arch].algorithms).toEqual(expect.arrayContaining(['ML-DSA-65', 'HAETAE', 'AIMer']));
-      expect(domestic.api[arch].algorithms).toEqual(expect.arrayContaining(['ML-KEM-768', 'SMAUG-T', 'NTRU+']));
-      const emergency = getSnapshot(3).nodes;
-      expect(emergency.hsm[arch].algorithms).toContain('SLH-DSA-SHA2-192s');
-      expect(emergency.hsm[arch].algorithms).not.toContain('ML-DSA-65');
-      expect(emergency.auth[arch].algorithms).toContain('ML-DSA-65 (기록 검증)');
+      expect(getSnapshot(0).nodes.api[arch].algorithms).toContain('RS256');
+      expect(getSnapshot(0).nodes.auth[arch].algorithms).toContain('ECDSA P-256');
+      expect(getSnapshot(2).nodes.auth[arch].algorithms).toEqual(['ML-DSA-65', 'HAETAE', 'AIMer']);
+      expect(nodes.hsm[arch].algorithms).toEqual(['SLH-DSA-SHA2-192s', 'HAETAE', 'AIMer']);
+      expect(nodes.gateway[arch].algorithms).toEqual(['X25519MLKEM768']);
     }
   });
 });
@@ -239,11 +217,28 @@ describe('byte budgets', () => {
   it.each(scenarios)('reconciles the four unique $arch measurements with every node in phase $phase', ({ phase, arch }) => {
     const checks = evaluateCustomSizeChecks({}, phase, arch);
     expect(checks.map(check => check.limitKey)).toEqual(limitKeys);
-    const { nodes } = getSnapshot(phase);
-    const perNode = Object.values(nodes).flatMap(pair => pair[arch].sizeChecks);
-    expect(new Set(perNode.map(check => check.id))).toEqual(new Set(checks.map(check => check.id)));
-    for (const check of perNode) {
-      expect(check).toEqual(checks.find(candidate => candidate.id === check.id));
+    const { nodes, sizeChecks } = getSnapshot(phase);
+    expect(sizeChecks[arch]).toEqual(checks);
+    expect(new Set(checks.map(check => check.id)).size).toBe(4);
+    const limits: Record<NodeId, SizeLimitKey[]> = {
+      client: ['httpCookieLimit'],
+      gateway: ['httpHeaderLimit', 'networkMtu'],
+      auth: ['httpCookieLimit'],
+      api: ['httpHeaderLimit'],
+      storage: ['dbSignatureColumn'],
+      hsm: [],
+    };
+    for (const node of nodeIds) {
+      const exceeded = checks.filter(check => limits[node].includes(check.limitKey) && check.result === 'exceeded');
+      const state = nodes[node][arch];
+      expect(state.hasSizeExceeded).toBe(exceeded.length > 0);
+      expect(state.constraints.filter(item => !item.appliesToBoth).map(item => item.id))
+        .toEqual(exceeded.filter(check => check.limitKey !== 'networkMtu').map(check => check.id));
+      if (state.impact === 'schema_break') {
+        expect(exceeded.some(check => check.limitKey !== 'networkMtu')).toBe(true);
+      }
+    }
+    for (const check of checks) {
       expect(check.totalBytes).toBe(check.encodedBytes + check.overheadBytes);
       expect(check.configurable).toBe(true);
       expect(check.minLimit).toBeLessThanOrEqual(check.limitBytes);
@@ -255,7 +250,7 @@ describe('byte budgets', () => {
   });
 
   it('matches actual unpadded Base64url output for each modelled signature', () => {
-    for (const [phase, rawBytes, expected] of [[0, 64, 86], [1, 3309, 4412], [3, 16224, 21632]] as const) {
+    for (const [phase, rawBytes, expected] of [[0, 64, 86], [1, 3309, 4412], [2, 3309, 4412], [3, 16224, 21632]] as const) {
       const encoded = btoa('a'.repeat(rawBytes)).replace(/=+$/, '');
       expect(encoded.length).toBe(expected);
       expect(measure('dbSignatureColumn', phase)).toMatchObject({
@@ -286,16 +281,17 @@ describe('byte budgets', () => {
       rawBytes: 64, encodedBytes: 86, totalBytes: 348, result: 'ok',
     });
     expect(measure('dbSignatureColumn')).toMatchObject({
-      field: expect.stringContaining('VARCHAR(256)'), limitBytes: 256, result: 'exceeded',
+      limitSource: expect.stringContaining('VARCHAR(256)'), limitBytes: 256, result: 'exceeded',
     });
-    const { nodes } = getSnapshot(1);
+    const { nodes, sizeChecks, summaries } = getSnapshot(1);
     for (const id of ['auth', 'client', 'storage'] as const) {
       expect(nodes[id].simple.hasSizeExceeded).toBe(true);
       expect(nodes[id].agile.hasSizeExceeded).toBe(false);
     }
-    expect(nodes.client.simple.sizeChecks).toEqual([cookie]);
-    expect(nodes.auth.simple.sizeChecks).toContainEqual(cookie);
-    expect(nodes.storage.agile.sizeChecks[0].field).toContain('BLOB');
+    expect(sizeChecks.simple).toContainEqual(cookie);
+    expect(summaries.simple.sizeExceededCount).toBe(3);
+    expect(summaries.agile.sizeExceededCount).toBe(1);
+    expect(measure('dbSignatureColumn', 1, 'agile').field).toContain('BLOB');
     expect(measure('httpCookieLimit', 1, 'agile')).toMatchObject({
       rawBytes: 32, encodedBytes: 43, totalBytes: 43, result: 'ok',
     });
@@ -310,7 +306,7 @@ describe('byte budgets', () => {
       algorithm: 'X25519MLKEM768', rawBytes: 32 + 1184, encodedBytes: 1216,
       overheadBytes: 344, totalBytes: 1560, limitBytes: 1500, result: 'exceeded',
     });
-    expect(getSnapshot(1).nodes.gateway[arch].sizeChecks).toContainEqual(hybrid);
+    expect(getSnapshot(1).sizeChecks[arch]).toContainEqual(hybrid);
     expect(getSnapshot(1).nodes.gateway[arch].constraints).toContainEqual(
       expect.objectContaining({ appliesToBoth: true, detail: expect.stringContaining('TCP') }),
     );
@@ -318,18 +314,22 @@ describe('byte budgets', () => {
     expect(measure('networkMtu', 1, arch, { networkMtu: 9000 }).result).toBe('ok');
   });
 
-  it.each(limitKeys)('re-evaluates %s independently without mutating the default snapshot', key => {
-    const initial = evaluateCustomSizeChecks({}, 1, 'simple');
-    const { totalBytes } = measure(key);
-    for (const [limit, result] of [
-      [totalBytes - 1, 'exceeded'], [totalBytes, 'near'], [totalBytes + 1, 'near'], [totalBytes * 2, 'ok'],
-    ] as const) {
-      const overrides = Object.freeze({ [key]: limit });
-      const checks = evaluateCustomSizeChecks(overrides, 1, 'simple');
-      expect(checks.find(item => item.limitKey === key)).toMatchObject({ result, limitBytes: limit });
-      expect(checks.filter(item => item.limitKey !== key)).toEqual(initial.filter(item => item.limitKey !== key));
+  it.each(scenarios)('applies each $arch limit independently in phase $phase', ({ phase, arch }) => {
+    const initial = getSnapshot(phase);
+    for (const { limitKey: key, totalBytes } of initial.sizeChecks[arch]) {
+      for (const [limit, result] of [
+        [0, 'exceeded'], [totalBytes - 1, 'exceeded'], [totalBytes, 'near'],
+        [totalBytes + 1, 'near'], [totalBytes * 2, 'ok'],
+      ] as const) {
+        const overrides = Object.freeze({ [key]: limit });
+        const checks = evaluateCustomSizeChecks(overrides, phase, arch);
+        const changed = checks.find(item => item.limitKey === key);
+        expect(changed).toMatchObject({ result, totalBytes, limitBytes: limit });
+        expect(checks.filter(item => item.limitKey !== key))
+          .toEqual(initial.sizeChecks[arch].filter(item => item.limitKey !== key));
+      }
     }
-    expect(evaluateCustomSizeChecks({}, 1, 'simple')).toEqual(initial);
+    expect(getSnapshot(phase)).toEqual(initial);
   });
 
   it('classifies all representable budgets around 85% and 100% using exact integer comparisons', () => {
@@ -350,7 +350,7 @@ describe('byte budgets', () => {
     const overrides = { dbSignatureColumn: 0, httpCookieLimit: 5000, httpHeaderLimit: 4500, networkMtu: 1900 };
     expect(evaluateCustomSizeChecks(overrides, 1, 'simple').map(check => check.result))
       .toEqual(['exceeded', 'near', 'exceeded', 'ok']);
-    for (const invalid of [-1, 200.5, NaN, Infinity, -Infinity]) {
+    for (const invalid of [-1, 200.5, NaN, Infinity, -Infinity, Number.MAX_SAFE_INTEGER + 1]) {
       expect(measure('networkMtu', 1, 'agile', { networkMtu: invalid })).toEqual(measure('networkMtu', 1, 'agile'));
     }
   });
@@ -380,7 +380,16 @@ describe('drill-down references', () => {
       expect(diff.note.trim()).not.toBe('');
       expect(diff.before.trim().split('\n').length).toBeGreaterThan(1);
       expect(diff.after.trim().split('\n').length).toBeGreaterThan(1);
-      expect(diff.before === diff.after).toBe(state.changes.length === 0);
+      expect(diff.before === diff.after).toBe(state.impact === 'unchanged');
+      const previous = phase === 0 ? getSnapshot(0).nodes[nodeId].simple
+        : getSnapshot((phase - 1) as Phase).nodes[nodeId][arch];
+      const priorDiff = getDiff(previous.diffId!)!;
+      if (priorDiff.filename === diff.filename) {
+        expect(diff.before).toBe(priorDiff.after);
+      } else {
+        expect(diff.language).toBe(arch === 'agile' && nodeId === 'auth' ? 'yaml' : 'nginx');
+        expect(diff.before).toMatch(diff.language === 'yaml' ? /^profiles:/ : /^ssl_protocols/);
+      }
       languages.add(diff.language);
       diff.after = 'tampered';
       expect(getDiff(diffId)?.after).not.toBe('tampered');
@@ -388,16 +397,47 @@ describe('drill-down references', () => {
     expect(languages).toEqual(new Set(['typescript', 'sql', 'nginx', 'yaml']));
   });
 
-  it('shows the domestic and archive rules in the central policy diff', () => {
-    const domestic = getDiff(getSnapshot(2).nodes.auth.agile.diffId!)!;
-    expect(domestic.after).toContain('alg_id');
-    expect(domestic.after).toContain('HAETAE');
-    expect(domestic.after).toContain('NTRU+');
+  it('keeps service code and versioned storage stable after the initial separation', () => {
+    const schema = getDiff(getSnapshot(0).nodes.storage.agile.diffId!)!;
+    expect(schema.after).toMatch(/alg_id[\s\S]*key_id[\s\S]*signature BLOB/);
+    const api = getDiff(getSnapshot(0).nodes.api.agile.diffId!)!;
+    expect(api.after).toContain('cryptoService.verify');
+    for (const phase of [1, 2, 3] as const) {
+      const { nodes } = getSnapshot(phase);
+      expect(getDiff(nodes.api.agile.diffId!)?.after).toEqual(api.after);
+      expect(getDiff(nodes.storage.agile.diffId!)?.after).toEqual(schema.after);
+      expect(getDiff(nodes.auth.agile.diffId!)?.language).toBe('yaml');
+      expect(getDiff(nodes.auth.simple.diffId!)?.language).toBe('typescript');
+    }
+    const dual = getDiff(getSnapshot(2).nodes.auth.agile.diffId!)!;
+    expect(dual.after).toContain('alg_id');
+    expect(dual.after).toContain('HAETAE');
+    expect(dual.after).toContain('AIMer');
     const emergency = getDiff(getSnapshot(3).nodes.auth.agile.diffId!)!;
-    expect(emergency.before).toBe(domestic.after);
-    expect(emergency.after).toContain('SLH-DSA');
-    expect(emergency.after).toContain('archive_only');
-    expect(emergency.after).toContain('verify_until');
+    expect(emergency.before).toBe(dual.after);
+    expect(emergency.after).toContain('SLH-DSA-SHA2-192s');
+    expect(emergency.after).not.toContain('ML-DSA-65');
+    expect(emergency.after).toContain('HAETAE');
+    expect(emergency.after).toContain('AIMer');
+  });
+
+  it('matches the trusted profiles, hardware requirements and software providers at each cutover', () => {
+    const baseline = getSnapshot(0).nodes;
+    const firstPolicy = getDiff(getSnapshot(1).nodes.auth.agile.diffId!)!;
+    expect(getDiff(baseline.api.simple.diffId!)?.after).toContain('RS256');
+    expect(getDiff(baseline.hsm.agile.diffId!)?.after).toContain('RS256');
+    expect(firstPolicy.before).toContain('verify_only: [RS256]');
+    expect(firstPolicy.after).not.toContain('RS256');
+    for (const phase of [1, 2, 3] as const) {
+      const { nodes } = getSnapshot(phase);
+      const policy = getDiff(nodes.auth.agile.diffId!)!.after;
+      expect(policy).toContain(phase === 3 ? 'provider: slh-dsa' : 'provider: ml-dsa');
+      for (const name of nodes.auth.agile.algorithms) {
+        expect(policy).toContain(`algorithm: ${name}`);
+        expect(getDiff(nodes.hsm.agile.diffId!)?.after).toContain(name);
+        expect(getDiff(nodes.client.agile.diffId!)?.after).toContain(name);
+      }
+    }
   });
 
   it('links every phase to known evidence with no duplicate or unused sources', () => {
@@ -424,11 +464,15 @@ describe('drill-down references', () => {
 
   it('distinguishes standards, the 2022 case and the hypothetical exercise', () => {
     const labels = getAllEvidence().map(source => source.sourceLabel).join(' ');
-    for (const label of ['FIPS 203', 'FIPS 204', 'FIPS 205', 'CSWP 39', 'RFC 6265', 'RFC 8446', 'RFC 10024', 'KpqC', 'Castryck–Decru']) {
+    for (const label of ['FIPS 203', 'FIPS 204', 'FIPS 205', 'CSWP 39', 'RFC 6265', 'RFC 7515', 'RFC 8446', 'RFC 9964', 'RFC 10024', 'KpqC', 'Castryck–Decru']) {
       expect(labels).toContain(label);
     }
     expect(getEvidence('fips-204')?.claim).toContain('1,952 B');
-    expect(getEvidence('kpqc-selection')?.claim).toContain('2025년 1월');
+    expect(getEvidence('kpqc-selection')?.claim).toMatch(/2025년 1월.*SMAUG-T.*NTRU\+.*HAETAE.*AIMer/);
+    expect(getEvidence('rfc-6265')?.claim).toMatch(/최소.*4,096 B.*권고/);
+    for (const id of ['size-model', 'handshake-model', 'deployment-model', 'rollout-model', 'dual-policy']) {
+      expect(getEvidence(id)?.type).toBe('assumption');
+    }
     expect(getEvidence('sike-2022')?.type).toBe('measured');
     expect(getEvidence('emergency-policy')?.type).toBe('assumption');
     expect(getPhaseMeta(3).evidenceIds).toEqual(expect.arrayContaining(['sike-2022', 'emergency-policy']));

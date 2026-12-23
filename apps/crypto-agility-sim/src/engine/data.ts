@@ -1,9 +1,9 @@
 import type {
-  AgilityPillar, Arch, ArchitectureBlueprint, ChangeItem, ChangeKind, ConstraintItem,
-  NodeId, NodeMeta, NodeState, NodeStatus, Phase, PhaseMeta,
+  AgilityPillar, Arch, ArchitectureBlueprint, ArchPhaseSummary, ConstraintItem,
+  NodeId, NodeImpact, NodeMeta, NodeState, Phase, PhaseMeta, SizeCheck,
 } from '../types/simulator';
 import type { EvidenceId } from './evidence';
-import { checksForNode, evaluateCustomSizeChecks, signatureFor, tlsGroupFor } from './sizeChecks';
+import { checksForNode, signatureFor, tlsGroupFor } from './sizeChecks';
 
 export const nodes: NodeMeta[] = [
   { id: 'client', name: '모바일·웹 클라이언트', role: 'TLS 연결 · 토큰 보관 · 클라이언트 검증', layer: 'edge' },
@@ -14,313 +14,224 @@ export const nodes: NodeMeta[] = [
   { id: 'hsm', name: 'HSM·키 관리 (KMS)', role: '루트 키 보관 · 하드웨어 서명 연산', layer: 'infra' },
 ];
 
-const operatingAssumptions: EvidenceId[] = ['counting-model', 'size-model', 'deployment-model'];
+const commonSources: EvidenceId[] = [
+  'cswp-39', 'rfc-7515', 'rfc-6265', 'rfc-8446', 'rfc-894', 'rfc-9293',
+  'size-model', 'deployment-model', 'handshake-model',
+];
 const pqcSources: EvidenceId[] = [
-  'fips-203', 'fips-204', 'rfc-10024', 'rfc-8446', 'rfc-7515', 'rfc-6265',
-  'rfc-894', 'rfc-9293', 'handshake-model', 'rollout-model', ...operatingAssumptions,
+  'fips-203', 'fips-204', 'rfc-10024', 'rfc-9964', 'rollout-model', ...commonSources,
 ];
 
 export const phases: (PhaseMeta & { evidenceIds: EvidenceId[] })[] = [
   {
     phase: 0, shortLabel: '현재', title: '현재 상태', actionLabel: 'NIST PQC 적용',
-    summary: 'RSA-2048·ECDSA P-256·X25519 환경에서 암호 호출 분리와 자산 목록 구축에 드는 초기 작업을 비교합니다.',
+    triggerContext: '암호 분석 기법과 AI·연산 기술이 발전하면 기존 알고리즘의 사용 기준도 바뀔 수 있습니다.',
+    summary: '서비스에 고정한 암호 호출과, 교체에 대비해 호출·저장 형식을 미리 분리하는 설계를 비교합니다.',
     isAssumption: false,
-    evidenceIds: ['cswp-39', 'rfc-7518', 'rfc-7515', 'rfc-6265', 'rfc-8446', ...operatingAssumptions],
+    evidenceIds: ['rfc-7518', ...commonSources],
   },
   {
     phase: 1, shortLabel: 'NIST PQC', title: 'NIST PQC 전환', actionLabel: 'KpqC 병행 추가',
-    summary: 'TLS 1.3에 X25519MLKEM768을 적용하고 서명을 ML-DSA-65로 바꿔 기존 저장·전송 한도를 점검합니다.',
+    triggerContext: 'NIST의 새 키 캡슐화·서명 표준을 도입하면 기존 전송·저장 한도를 다시 확인해야 합니다.',
+    summary: 'TLS에 X25519MLKEM768을 적용합니다. ML-DSA-65 서명은 Base64url로 4,412 B여서 서명만으로도 예시 쿠키 한도 4,096 B를 넘습니다.',
     isAssumption: false,
-    evidenceIds: [...pqcSources],
+    evidenceIds: ['rfc-7518', ...pqcSources],
   },
   {
     phase: 2, shortLabel: 'KpqC 병행', title: 'KpqC 병행 지원', actionLabel: '긴급 교체 적용',
-    summary: '국내 금융·공공 고객용 KpqC 프로필과 NIST 프로필을 병행합니다. 크기는 NIST 경로만 계산합니다.',
+    triggerContext: '2025년 1월 KpqC 최종 선정 이후 NIST와 KpqC 서명을 함께 지원하는 경우를 살펴봅니다.',
+    summary: '허용한 프로필에 따라 ML-DSA-65 또는 HAETAE·AIMer를 선택합니다. 크기는 NIST 경로만 계산합니다.',
     isAssumption: false,
-    evidenceIds: ['kpqc-selection', 'dual-policy', 'cswp-39', ...pqcSources],
+    evidenceIds: ['kpqc-selection', 'dual-policy', ...pqcSources],
   },
   {
     phase: 3, shortLabel: '긴급 교체', title: '긴급 알고리즘 교체', actionLabel: '최종 요약 보기',
-    summary: 'ML-DSA-65 신규 서명을 중단하고 SLH-DSA로 전환하는 훈련입니다. 기존 기록에는 한시적 검증 정책을 적용합니다.',
+    triggerContext: '예상 밖의 분석 결과로 서명 알고리즘을 긴급 교체해야 한다면 어느 서비스까지 다시 배포해야 할까요?',
+    summary: 'ML-DSA-65를 SLH-DSA-SHA2-192s로 바꾸는 가상 훈련입니다. KpqC 병행은 유지합니다.',
     isAssumption: true,
     assumptionBadge: '가정 시나리오',
-    referenceNote: '2022년 고전 컴퓨터로 해독된 NIST PQC 후보 SIKE 사례 참고 (가정 시나리오)',
-    evidenceIds: ['emergency-policy', 'sike-2022', 'fips-205', 'dual-policy', 'kpqc-selection', ...pqcSources],
+    referenceNote: '2022년 SIKE 후보에 대한 고전 컴퓨터 공격은 실제 사례입니다. ML-DSA-65 교체는 훈련용 가정입니다.',
+    evidenceIds: ['emergency-policy', 'sike-2022', 'fips-205', 'kpqc-selection', 'dual-policy', ...pqcSources],
   },
 ];
 
-// The suffix names a specific task, independent of its order within the row.
-type Task = Omit<ChangeItem, 'id'> & { key: string };
+type Response = Pick<ArchPhaseSummary, 'responseProfile' | 'bottleneck'>;
 
-function task(key: string, kind: ChangeKind, pillar: AgilityPillar, label: string, reason: string): Task {
-  return { key, kind, pillar, label, reason };
+export const responses: Record<Arch, Record<Phase, Response>> = {
+  simple: [
+    {
+      responseProfile: '서명 발급과 검증 코드가 알고리즘을 직접 지정합니다.',
+      bottleneck: '교체 시 서비스별 호출 위치와 저장·전송 한도를 먼저 찾아야 합니다.',
+    },
+    {
+      responseProfile: '발급·검증 코드를 수정하고 쿠키 형식과 DB 컬럼을 바꾼 뒤 통합 QA와 재배포가 필요합니다.',
+      bottleneck: '기존 쿠키와 서명 컬럼에 새 서명이 들어가지 않아 배포 순서를 조율해야 합니다.',
+    },
+    {
+      responseProfile: '발급기와 검증기에 프로필 선택 로직을 추가하고 두 경로를 테스트한 뒤 재배포합니다.',
+      bottleneck: '새 서명을 발급하기 전에 모든 검증 서비스가 해당 프로필을 지원해야 합니다.',
+    },
+    {
+      responseProfile: '긴급 교체에도 서비스 코드·헤더 형식·DB 스키마를 함께 수정하고 팀 간 QA와 재배포를 거칩니다.',
+      bottleneck: '더 큰 서명이 기존 컬럼과 내부 헤더 한도를 넘어 발급·전달·검증 경로가 함께 바뀝니다.',
+    },
+  ],
+  agile: [
+    {
+      responseProfile: '중앙 암호 계층과 가변 저장소를 구축하고 alg_id를 담은 서명 형식과 CBOM을 도입합니다.',
+      bottleneck: '기존 호출을 공통 인터페이스로 옮기고 저장 데이터의 호환성을 검증해야 합니다.',
+    },
+    {
+      responseProfile: '검증한 공급자와 TLS 정책을 중앙에서 배포하고 업무 코드와 저장 형식은 유지합니다.',
+      bottleneck: 'HSM 펌웨어와 구형 단말의 지원 여부, 분할된 TLS 메시지 처리는 별도 확인이 필요합니다.',
+    },
+    {
+      responseProfile: '중앙 정책에 KpqC 공급자와 허용할 키·알고리즘을 등록하고 두 경로를 검증합니다.',
+      bottleneck: '프로필별 호환성과 실제 서명 길이, HSM과 외부 검증기의 지원 여부를 확인해야 합니다.',
+    },
+    {
+      responseProfile: 'CBOM으로 영향 범위를 찾고 업무 코드 수정 없이 중앙 정책·공급자와 서명 키를 긴급 전환합니다.',
+      bottleneck: '대체 공급자 검증과 HSM 펌웨어 적용, 구형 클라이언트 갱신은 여전히 필요합니다.',
+    },
+  ],
+};
+
+const labels: Record<NodeImpact, string> = {
+  unchanged: '변경 없음',
+  upfront_design: '초기 설계·구축',
+  policy_only: '정책·설정 변경',
+  code_redeploy: '코드 수정·재배포',
+  schema_break: '스키마·포맷 변경',
+  shared_infra: '양쪽 공통 제약',
+};
+
+type Effect = Pick<NodeState, 'impact' | 'actionSummary' | 'snippetPreview'>;
+type Timeline = Record<Phase, Effect>;
+
+function effect(impact: NodeImpact, actionSummary: string, snippetPreview: string): Effect {
+  return { impact, actionSummary, snippetPreview };
 }
 
-function release(label: string, reason: string): Task {
-  return task('release', 'deploy', 'abstraction', label, reason);
-}
+// Capabilities required of external clients and hardware are independent of
+// the way the application calls its cryptographic provider.
+const client: Timeline = [
+  effect('unchanged', '클라이언트는 X25519로 연결하고 기존 서명을 검증합니다.', 'X25519 · ES256'),
+  effect('shared_infra', '구형 단말에서 하이브리드 TLS와 ML-DSA-65 검증을 지원하는지 확인합니다.', 'X25519MLKEM768 · ML-DSA-65'),
+  effect('shared_infra', '외부 검증기에 필요한 KpqC 서명 모듈을 추가해야 합니다.', 'ML-DSA-65 · HAETAE · AIMer'),
+  effect('shared_infra', '구형 단말에서 새 서명을 검증하려면 지원 모듈을 갱신해야 합니다.', 'SLH-DSA · HAETAE · AIMer'),
+];
+const hsm: Timeline = [
+  effect('unchanged', '기존 HSM의 키와 서명 기능을 사용합니다.', 'RSA-2048 · ECDSA P-256'),
+  effect('shared_infra', 'ML-DSA-65를 지원하는 HSM 펌웨어와 키를 준비해야 합니다.', 'sign: ML-DSA-65'),
+  effect('shared_infra', 'HSM 공급사의 KpqC 서명 지원과 알고리즘별 키 사용 권한을 확인합니다.', 'sign: ML-DSA-65 + KpqC'),
+  effect('shared_infra', '대체 서명을 지원하는 펌웨어와 키를 검증하고 이전 키의 신규 서명을 중단합니다.', 'sign: SLH-DSA + KpqC'),
+];
 
-type Work = Record<NodeId, Task[]>;
-
-const direct: Record<Phase, Work> = {
-  0: { client: [], gateway: [], auth: [], api: [], storage: [], hsm: [] },
-  1: {
-    client: [
-      task('verify', 'code', 'abstraction', '단말 검증기 교체', '앱에 고정된 ES256 영수증 검증기를 ML-DSA-65로 바꿉니다.'),
-      release('웹 번들 배포', '브라우저 세션을 JWT 직접 처리에서 서버 조회로 바꿉니다.'),
-    ],
-    gateway: [
-      task('tls', 'config', 'variableSizing', '하이브리드 TLS 설정', 'X25519MLKEM768을 적용하고 분할된 ClientHello 수신을 확인합니다.'),
-      release('게이트웨이 순차 배포', '새 그룹을 지원하는 TLS 런타임으로 인스턴스를 교체합니다.'),
-    ],
-    auth: [
-      task('issuer', 'code', 'abstraction', '서명 호출 교체', 'JWT와 전자문서 발급 경로에 고정된 ES256 호출을 바꿉니다.'),
-      task('session', 'schema', 'variableSizing', '쿠키를 세션 ID로 전환', 'JWT 전체가 쿠키 한도를 넘어 서명 토큰은 서버에 보관합니다.'),
-      release('인증 서버 재배포', '세션 저장소와 신규 키를 사용하는 발급기를 배포합니다.'),
-    ],
-    api: [
-      task('verify', 'code', 'abstraction', '내부 토큰 검증기 수정', '신뢰하는 발급자의 ML-DSA-65 키로 JWT를 검증합니다.'),
-      task('kem', 'code', 'abstraction', '내부 키 캡슐화 교체', '결제 데이터 키의 RSA-2048 래핑 경로를 ML-KEM-768 기반 모듈로 이관합니다.'),
-      release('결제 서비스 재배포', '검증기와 암호화 모듈을 포함한 서비스 이미지를 교체합니다.'),
-    ],
-    storage: [
-      task('widen', 'schema', 'variableSizing', '서명 컬럼 확장', '4,412자의 Base64url 서명을 담도록 VARCHAR(256)을 VARCHAR(8192)로 확장합니다.'),
-      task('mapper', 'code', 'variableSizing', '저장 모델 길이 수정', 'ORM 입력 검증과 문서 내보내기의 길이 제한을 함께 갱신합니다.'),
-      release('저장 서비스 배포', '기존 레코드를 보존한 채 확장한 스키마에 맞춰 쓰기 경로를 전환합니다.'),
-    ],
-    hsm: [],
-  },
-  2: {
-    client: [
-      task('route', 'code', 'dualVersioning', '고객별 검증 분기', '국내 계약 프로필에 따라 HAETAE 또는 AIMer 검증기를 선택합니다.'),
-      release('웹 검증기 재배포', 'NIST와 KpqC 영수증을 읽는 웹 번들을 배포합니다.'),
-    ],
-    gateway: [
-      task('route', 'code', 'dualVersioning', '국내 요청 라우팅 추가', '인증된 고객의 지역·계약 정책에 맞춰 전용 검증 경로를 고릅니다.'),
-      release('라우팅 모듈 재배포', '새 정책 분기를 전체 게이트웨이에 반영합니다.'),
-    ],
-    auth: [
-      task('signer', 'code', 'abstraction', 'KpqC 발급기 분기', '국내 고객 프로필과 기존 ML-DSA-65 발급기를 별도로 관리합니다.'),
-      task('format', 'schema', 'dualVersioning', '서명 식별자 추가', '동일한 문서 유형에서 발급 프로필을 구분할 alg_id와 키 ID를 정의합니다.'),
-      release('발급 서비스 재배포', '수신 측이 두 형식을 읽을 수 있게 된 후 신규 서명 발급을 시작합니다.'),
-    ],
-    api: [
-      task('verify', 'code', 'dualVersioning', '이중 검증 경로 구현', '발급자별 허용 목록을 확인한 뒤 NIST 또는 KpqC 검증기를 호출합니다.'),
-      task('wrap', 'code', 'abstraction', '국내 키 캡슐화 분기', '계약 프로필에 따라 SMAUG-T·NTRU+와 ML-KEM-768 모듈을 선택합니다.'),
-      release('결제 API 재배포', '호출 코드에 새로 연결한 검증기와 키 관리 모듈을 배포합니다.'),
-    ],
-    storage: [
-      task('table', 'schema', 'dualVersioning', '국내 서명 테이블 추가', '국내 프로필의 alg_id·키 ID·서명 원문을 별도로 저장합니다.'),
-      task('route', 'code', 'dualVersioning', '문서 조회·저장 분기', '지역에 따라 기존 서명 컬럼과 국내 서명 테이블을 구분합니다.'),
-      release('문서 서비스 재배포', '두 저장 경로를 읽을 수 있는 버전을 배포합니다.'),
-    ],
-    hsm: [],
-  },
-  3: {
-    client: [
-      task('retire', 'code', 'abstraction', '영수증 검증기 긴급 수정', '신규 영수증은 SLH-DSA 또는 국내 프로필로만 검증합니다.'),
-      release('웹 긴급 패치 배포', '오래된 검증기 캐시를 갱신하고 새 공개키를 배포합니다.'),
-    ],
-    gateway: [
-      task('route', 'code', 'abstraction', '인증 전달 코드 수정', '더 큰 서명 토큰을 헤더에서 제거하고 세션 참조를 전달합니다.'),
-      task('headers', 'config', 'variableSizing', '내부 헤더 전달 정책 수정', '외부에서 주입한 내부 인증 헤더를 제거하고 신뢰한 세션 조회만 허용합니다.'),
-      release('프록시 긴급 재배포', '프록시와 내부 API의 인증 방식을 함께 전환합니다.'),
-    ],
-    auth: [
-      task('retire', 'code', 'cbomVisibility', '발급 지점 점검·교체', '소스에서 ML-DSA-65 발급 호출을 찾아 SLH-DSA-SHA2-192s로 전환합니다.'),
-      task('session', 'schema', 'variableSizing', '내부 인증 참조 형식 도입', '기존 헤더 예산을 넘는 서명은 서버에 남기고 참조 ID를 발급합니다.'),
-      release('인증 서버 긴급 배포', '구 발급기를 중지하고 새 키로 필요한 세션을 재발급합니다.'),
-    ],
-    api: [
-      task('auth', 'code', 'abstraction', '참조 조회·검증 수정', '내부 참조로 세션을 조회하고 신규 서명과 국내 프로필을 검증합니다.'),
-      task('legacy', 'code', 'dualVersioning', '과거 문서 검증 분리', '독립 시각 증명이 있는 과거 기록만 제한된 기간에 별도 검증합니다.'),
-      release('결제 API 긴급 배포', '기존 토큰의 실시간 승인을 중단하고 새 검증기로 전환합니다.'),
-    ],
-    storage: [
-      task('widen', 'schema', 'variableSizing', '기본 서명 컬럼 재확장', '새 서명의 Base64url 값이 8,192자를 넘어 TEXT로 이관합니다.'),
-      task('mapper', 'code', 'dualVersioning', '문서 버전 판독 수정', '교체 전에 등록한 문서와 신규 문서의 검증 대상을 구분합니다.'),
-      release('문서 서비스 긴급 배포', '새 저장 모델과 과거 기록 조회 경로를 함께 배포합니다.'),
-    ],
-    hsm: [],
-  },
+const direct: Record<NodeId, Timeline> = {
+  client, hsm,
+  gateway: [
+    effect('unchanged', '게이트웨이의 TLS 설정에 X25519를 지정합니다.', 'Groups X25519'),
+    effect('policy_only', 'TLS 라이브러리 지원을 확인하고 게이트웨이 설정에서 하이브리드 그룹을 선택합니다.', 'Groups X25519MLKEM768'),
+    effect('unchanged', '응용 계층의 서명 프로필이 추가돼도 TLS 그룹은 유지합니다.', 'Groups X25519MLKEM768'),
+    effect('schema_break', '내부 인증 헤더의 서명 토큰이 한도를 넘어 세션 참조로 전환합니다.', 'proxy_set_header X-Session-Ref $sid;'),
+  ],
+  auth: [
+    effect('unchanged', '발급 코드에 ES256을 지정하고 서명된 JWT를 쿠키로 전달합니다.', "signJws(claims, 'ES256', key)"),
+    effect('code_redeploy', '발급 코드를 ML-DSA-65로 바꾸고 쿠키에는 세션 ID만 담도록 수정합니다.', "signJws(claims, 'ML-DSA-65', key)"),
+    effect('code_redeploy', '발급 코드에서 허용된 프로필에 따라 서명기를 선택하도록 수정합니다.', 'signers[profile].sign(claims)'),
+    effect('code_redeploy', '기본 서명기를 SLH-DSA로 교체하고 KpqC 발급 분기를 유지합니다.', 'nist: slhDsa192s'),
+  ],
+  api: [
+    effect('unchanged', '검증할 알고리즘과 발급자별 신뢰 키를 서비스 코드에 지정합니다.', "algorithms: ['ES256', 'RS256']"),
+    effect('code_redeploy', 'API에 고정된 서명 검증 알고리즘과 신뢰 키를 교체합니다.', "algorithms: ['ML-DSA-65']"),
+    effect('code_redeploy', '신뢰한 프로필에 따라 검증기와 키를 선택하는 분기를 추가합니다.', 'verifiers[profile].verify(token, key)'),
+    effect('code_redeploy', '세션 참조로 서명을 조회하고 새 알고리즘으로 검증하도록 API를 수정합니다.', 'nist: slhDsa192s'),
+  ],
+  storage: [
+    effect('unchanged', 'Base64url로 인코딩한 ES256 서명은 기존 컬럼에 들어갑니다.', 'signature VARCHAR(256)'),
+    effect('schema_break', '4,412자 서명을 저장하려면 예시 컬럼의 256자 한도를 늘려야 합니다.', 'signature VARCHAR(8192)'),
+    effect('unchanged', 'NIST 경로는 확장한 컬럼을 유지합니다. KpqC 서명은 프로필별 길이를 확인해야 합니다.', 'signature VARCHAR(8192)'),
+    effect('schema_break', '대체 서명은 Base64url로 21,632자여서 기존 8,192자 한도를 다시 넘습니다.', 'signature TEXT'),
+  ],
 };
 
-const separated: Record<Phase, Work> = {
-  0: {
-    client: [
-      task('sdk', 'upfront', 'abstraction', '검증 SDK 분리', '앱이 알고리즘 대신 영수증 검증 인터페이스를 호출하도록 바꿉니다.'),
-      task('session', 'upfront', 'variableSizing', '참조 세션 적용', '브라우저에는 서명 원문 대신 짧은 임의 세션 ID만 보관합니다.'),
-    ],
-    gateway: [
-      task('tls', 'upfront', 'abstraction', 'TLS 정책 분리', '지원 그룹을 서비스별 설정에서 중앙 배포 정책으로 옮깁니다.'),
-      task('reference', 'upfront', 'variableSizing', '참조 ID 전달 구성', '내부 인증 헤더에도 길이가 일정한 세션 참조만 전달합니다.'),
-    ],
-    auth: [
-      task('facade', 'upfront', 'abstraction', '중앙 암호 계층 구축', '발급기가 키와 공급자를 정책으로 선택하도록 공통 인터페이스를 만듭니다.'),
-      task('envelope', 'upfront', 'dualVersioning', 'alg_id 봉투 설계', '서명과 함께 알고리즘 ID·키 버전을 인증된 메타데이터로 관리합니다.'),
-      task('session', 'upfront', 'variableSizing', '서버 세션 저장소 구축', '서명된 토큰을 서버에 보관하고 세션 참조의 만료와 폐기를 관리합니다.'),
-    ],
-    api: [
-      task('adapter', 'upfront', 'abstraction', '서비스 호출 분리', '검증과 데이터 키 보호를 공통 암호 인터페이스에 위임합니다.'),
-      task('cbom', 'upfront', 'cbomVisibility', 'CBOM 자산 목록 구축', '서비스·라이브러리·키·인증서·알고리즘의 의존 관계를 빌드마다 기록합니다.'),
-    ],
-    storage: [
-      task('blob', 'upfront', 'variableSizing', '가변 길이 BLOB 이관', '기존 텍스트를 디코딩하고 검증한 뒤 서명 원문을 가변 길이로 저장합니다.'),
-      task('version', 'upfront', 'dualVersioning', '버전 조회 인덱스 구축', 'alg_id와 키 ID를 색인해 기존 서명과 신규 서명을 함께 조회합니다.'),
-    ],
-    hsm: [
-      task('adapter', 'upfront', 'abstraction', 'KMS 어댑터 구축', '업무 서비스가 키 슬롯 대신 용도별 별칭으로 HSM을 사용하게 합니다.'),
-    ],
-  },
-  1: {
-    client: [],
-    gateway: [task('tls', 'config', 'variableSizing', 'TLS 그룹 정책 변경', '중앙 TLS 설정에 하이브리드 그룹을 적용하고 경로별 분할 수신을 점검합니다.')],
-    auth: [
-      task('provider', 'config', 'abstraction', 'NIST 공급자 등록', '검증을 마친 ML-KEM-768·ML-DSA-65 모듈을 중앙 공급자 목록에 연결합니다.'),
-      task('issue', 'config', 'dualVersioning', '발급·검증 프로필 전환', '신규 발급 키와 검증 허용 목록을 정책으로 지정합니다.'),
-    ],
-    api: [], storage: [], hsm: [],
-  },
-  2: {
-    client: [], gateway: [],
-    auth: [
-      task('provider', 'config', 'abstraction', 'KpqC 공급자 등록', '검증된 SMAUG-T·NTRU+ 및 HAETAE·AIMer 모듈을 중앙 계층에 등록합니다.'),
-      task('route', 'config', 'dualVersioning', '지역 정책과 이중 검증 설정', '계약에 따라 발급 프로필을 고르고 alg_id와 키 ID를 허용 목록에 대조합니다.'),
-    ],
-    api: [], storage: [], hsm: [],
-  },
-  3: {
-    client: [], gateway: [],
-    auth: [
-      task('retire', 'config', 'cbomVisibility', 'CBOM 확인·발급 정책 전환', '의존 서비스를 확인하고 준비한 SLH-DSA 공급자와 키 별칭으로 신규 발급을 전환합니다.'),
-      task('window', 'config', 'dualVersioning', '구 서명 검증 기한 설정', 'ML-DSA-65는 독립적으로 시점이 입증된 과거 기록에만 한시적으로 허용합니다.'),
-    ],
-    api: [], storage: [], hsm: [],
-  },
+const separated: Record<NodeId, Timeline> = {
+  client, hsm,
+  gateway: [
+    effect('upfront_design', 'TLS 설정을 공통 정책으로 분리하고 내부 인증 헤더에는 세션 참조를 전달합니다.', 'include crypto/tls.conf;'),
+    effect('policy_only', '공통 TLS 정책에서 하이브리드 그룹을 활성화합니다.', 'Groups X25519MLKEM768'),
+    effect('unchanged', '서명 프로필과 독립적인 TLS 정책과 세션 참조를 유지합니다.', 'Groups X25519MLKEM768'),
+    effect('unchanged', '서명 길이가 바뀌어도 헤더에는 같은 길이의 세션 참조를 보냅니다.', 'Groups X25519MLKEM768'),
+  ],
+  auth: [
+    effect('upfront_design', '중앙 암호 추상화 계층과 alg_id·키 ID를 서명에 포함하는 공통 형식을 구축합니다.', 'cryptoService.sign(claims, profile)'),
+    effect('policy_only', '중앙 정책에 ML-DSA-65 공급자와 서명 키를 연결합니다.', 'nist: ML-DSA-65'),
+    effect('policy_only', '중앙 정책에 KpqC 서명 프로필을 추가합니다. 발급 코드는 유지합니다.', 'profiles: [nist, haetae, aimer]'),
+    effect('policy_only', 'CBOM으로 사용처를 확인하고 중앙 정책에서 기본 공급자와 키를 교체합니다.', 'nist: SLH-DSA-SHA2-192s'),
+  ],
+  api: [
+    effect('upfront_design', '서명 검증을 공통 인터페이스에 위임하고 서비스·키·공급자 의존성을 CBOM에 기록합니다.', 'crypto.verify(envelope)'),
+    effect('unchanged', '공통 계층이 새 검증기를 호출하므로 API 호출부는 유지합니다.', 'crypto.verify(envelope)'),
+    effect('unchanged', '공통 계층에서 alg_id와 키를 신뢰한 프로필의 허용 목록에 대조합니다.', 'crypto.verify(envelope)'),
+    effect('unchanged', '교체된 검증기를 공통 계층에서 호출합니다. API 소스는 유지합니다.', 'crypto.verify(envelope)'),
+  ],
+  storage: [
+    effect('upfront_design', '서명 원문을 가변 길이 BLOB으로 옮기고 alg_id와 키 ID를 함께 저장합니다.', 'alg_id · key_id · signature BLOB'),
+    effect('unchanged', 'ML-DSA-65 서명 원문 3,309 B가 기존 BLOB에 들어갑니다.', 'alg_id · key_id · signature BLOB'),
+    effect('unchanged', 'alg_id로 서명 방식을 구분합니다. KpqC 서명은 프로필별 길이를 확인해야 합니다.', 'alg_id · key_id · signature BLOB'),
+    effect('unchanged', 'SLH-DSA-SHA2-192s 서명 원문 16,224 B가 기존 BLOB에 들어갑니다.', 'alg_id · key_id · signature BLOB'),
+  ],
 };
 
-type Transition = Exclude<Phase, 0>;
-
-// Device rollouts and key provisioning are the same physical work on both sides.
-// A firmware task is also surfaced as a constraint, without adding a second item.
-const physical: Record<Transition, Pick<Work, 'client' | 'hsm'>> = {
-  1: {
-    client: [
-      task('mobile', 'firmware', 'abstraction', '구형 모바일 앱 업데이트', '기존 앱에는 하이브리드 TLS와 ML-DSA-65 검증 모듈이 없어 SDK를 갱신하고 앱을 배포합니다.'),
-    ],
-    hsm: [
-      task('module', 'firmware', 'abstraction', 'HSM 펌웨어 업그레이드', 'ML-DSA-65 연산을 지원하는 공급사 펌웨어를 검증하고 장비별로 적용합니다.'),
-      task('keys', 'config', 'dualVersioning', '신규 키 생성·연결', 'HSM 내부에 새 서명 키를 생성하고 서명 서비스에 사용 권한을 부여합니다.'),
-    ],
-  },
-  2: {
-    client: [
-      task('mobile', 'firmware', 'dualVersioning', '구형 앱 KpqC SDK 업데이트', '국내 서명 검증 모듈을 추가한 앱을 배포하고 지원 버전의 보급률을 확인합니다.'),
-    ],
-    hsm: [
-      task('module', 'firmware', 'abstraction', 'HSM KpqC 모듈 설치', '공급사의 국내 알고리즘 지원 모듈을 검증하고 운영 장비에 반영합니다.'),
-      task('keys', 'config', 'dualVersioning', '국내 서명 키 분리', 'HAETAE·AIMer의 키와 접근 정책을 기존 NIST 키와 분리합니다.'),
-    ],
-  },
-  3: {
-    client: [
-      task('mobile', 'firmware', 'dualVersioning', '외부 단말 긴급 업데이트', 'SLH-DSA 검증 SDK를 배포하고 미갱신 단말의 신규 거래를 제한합니다.'),
-    ],
-    hsm: [
-      task('module', 'firmware', 'abstraction', 'HSM 대체 모듈 적용', '사전 검증한 SLH-DSA 모듈을 운영 장비에 배포하고 서명 처리량을 점검합니다.'),
-      task('keys', 'config', 'dualVersioning', '발급 키 전환·구 키 중지', '새 키를 활성화하고 ML-DSA-65 키의 신규 서명 권한을 회수합니다.'),
-    ],
-  },
-};
-
-function algorithms(node: NodeId, phase: Phase): string[] {
+function algorithms(nodeId: NodeId, phase: Phase): string[] {
   const signatures: string[] = [signatureFor(phase).algorithm];
   if (phase >= 2) signatures.push('HAETAE', 'AIMer');
-  if (phase === 3 && node !== 'hsm' && node !== 'client') signatures.push('ML-DSA-65 (기록 검증)');
-  const encryption = phase === 0 ? ['RSA-2048'] : ['ML-KEM-768'];
-  if (phase >= 2) encryption.push('SMAUG-T', 'NTRU+');
-
-  switch (node) {
+  switch (nodeId) {
     case 'gateway': return [tlsGroupFor(phase)];
     case 'client': return [tlsGroupFor(phase), ...signatures];
-    case 'auth': return signatures;
-    case 'storage': return phase === 0 ? [...signatures, 'RSA-2048'] : signatures;
     case 'hsm': return phase === 0 ? ['RSA-2048', ...signatures] : signatures;
-    case 'api': return [...signatures, ...encryption];
+    case 'api': return phase === 0 ? ['RS256', ...signatures] : signatures;
+    default: return signatures;
   }
 }
 
-const directPreview: Record<NodeId, Record<Phase, string>> = {
-  client: ['es256.verify(receipt)', 'mlDsa65.verify(receipt)', 'isKR ? kr.verify() : mlDsa65.verify()', 'isKR ? kr.verify() : slhDsa.verify()'],
-  gateway: ['Groups X25519', 'Groups X25519MLKEM768', 'region === "KR" ? kr : global', 'forwardSessionRef(request)'],
-  auth: ['es256.sign(claims)', 'mlDsa65.sign(claims)', 'isKR ? kr.sign() : mlDsa65.sign()', 'slhDsa.sign(claims)'],
-  api: ['es256.verify(jwt)', 'mlDsa65.verify(jwt)', 'isKR ? kr.open() : mlKem768.open()', 'slhDsa.verify(envelope)'],
-  storage: ['signature VARCHAR(256)', 'signature VARCHAR(8192)', 'JOIN kr_signatures', 'signature TEXT'],
-  hsm: ['sign: ECDSA P-256', 'sign: ML-DSA-65', 'sign: ML-DSA-65 + KpqC', 'sign: SLH-DSA + KpqC'],
-};
-
-const agilePreview: Record<NodeId, string> = {
-  client: 'sdk.verify(receipt)',
-  gateway: 'include crypto/tls.conf',
-  auth: 'cryptoService.sign(claims)',
-  api: 'cryptoService.verify(envelope)',
-  storage: 'alg_id + key_id + BLOB',
-  hsm: 'kms.sign(alias, message)',
-};
-
-function statusOf(changes: ChangeItem[], constrained: boolean): NodeStatus {
-  if (constrained) return 'blocked';
-  if (!changes.length) return 'unchanged';
-  if (changes.every(item => item.kind === 'config')) return 'config';
-  return 'code';
+function sizeConstraint(check: SizeCheck, phase: Phase): ConstraintItem {
+  const network = check.limitKey === 'networkMtu';
+  const needed = check.totalBytes.toLocaleString('ko-KR');
+  const limit = check.limitBytes.toLocaleString('ko-KR');
+  return {
+    id: network ? `p${phase}-networkMtu` : check.id,
+    label: network ? 'TCP 분할 수신 점검' : `${check.field} 한도 초과`,
+    detail: network
+      ? `한 패킷으로 보낼 때 예상 크기 ${needed} B가 MTU ${limit} B를 넘습니다. TCP 분할 수신을 확인합니다.`
+      : `필요한 크기는 ${needed} B로 기존 한도 ${limit} B를 넘습니다.`,
+    appliesToBoth: network,
+  };
 }
 
-const statusLabels: Record<NodeStatus, string> = {
-  unchanged: '변경 없음', config: '정책 변경', code: '코드 수정', blocked: '제약·충돌',
-};
-
-export function nodeStates(phase: Phase, arch: Arch): Record<NodeId, NodeState> {
-  const checks = evaluateCustomSizeChecks({}, phase, arch);
-  const work = (arch === 'simple' ? direct : separated)[phase];
-
+export function nodeStates(phase: Phase, arch: Arch, checks: SizeCheck[]): Record<NodeId, NodeState> {
+  const timeline = arch === 'simple' ? direct : separated;
   function state(nodeId: NodeId): NodeState {
-    const shared = phase !== 0 && (nodeId === 'client' || nodeId === 'hsm')
-      ? physical[phase][nodeId] : [];
-    const scope = `${arch}-p${phase}-${nodeId}`;
-    const changes = [...work[nodeId], ...shared].map(({ key, ...item }) => ({
-      id: `${scope}-${key}`, ...item,
-    }));
-    const constraints: ConstraintItem[] = shared.filter(task => task.kind === 'firmware')
-      .map(item => ({
-        id: `p${phase}-${nodeId}-${item.key}`,
-        label: item.label, detail: item.reason, appliesToBoth: true,
-      }));
-    const sizeChecks = checksForNode(nodeId, checks);
-    const exceeded = sizeChecks.filter(check => check.result === 'exceeded');
-    const hasSizeExceeded = exceeded.length > 0;
-    for (const check of exceeded) {
-      const network = check.limitKey === 'networkMtu';
-      const needed = check.totalBytes.toLocaleString('ko-KR');
-      const limit = check.limitBytes.toLocaleString('ko-KR');
+    const entry = timeline[nodeId][phase];
+    const exceeded = checksForNode(nodeId, checks).filter(check => check.result === 'exceeded');
+    const constraints: ConstraintItem[] = [];
+    if (entry.impact === 'shared_infra') {
+      const hardware = nodeId === 'hsm';
       constraints.push({
-        id: network ? `p${phase}-networkMtu` : `${scope}-${check.limitKey}`,
-        label: network ? 'ClientHello 분할 수신 점검' : `${check.field} 한도 초과`,
-        detail: network
-          ? `약 ${needed} B의 ClientHello가 ${limit} B MTU를 넘습니다. 중간 장비가 TCP 분할 수신을 지원하는지 확인합니다.`
-          : `${needed} B가 필요합니다. 기존 한도는 ${limit} B입니다.`,
-        appliesToBoth: network,
+        id: `p${phase}-${nodeId}`,
+        label: hardware ? 'HSM 펌웨어 지원' : '구형 클라이언트 호환성',
+        detail: hardware
+          ? '장비가 지원하지 않는 연산은 중앙 정책으로 추가할 수 없습니다. 공급사 펌웨어와 키 지원이 필요합니다.'
+          : '외부 단말의 TLS·서명 모듈이 새 알고리즘을 지원하지 않으면 단말 업데이트가 필요합니다.',
+        appliesToBoth: true,
       });
     }
-    const status = statusOf(changes, constraints.length > 0);
-    const networkOnly = exceeded.length === 1 && exceeded[0].limitKey === 'networkMtu';
-    const statusLabel = networkOnly ? '경로 점검'
-      : phase === 0 && arch === 'agile' ? '초기 구축' : statusLabels[status];
-
+    constraints.push(...exceeded.map(check => sizeConstraint(check, phase)));
     return {
-      nodeId, arch, phase, status, statusLabel, algorithms: algorithms(nodeId, phase),
-      changes, constraints, sizeChecks, hasSizeExceeded,
-      diffId: `diff-${scope}`,
-      snippetPreview: arch === 'simple' ? directPreview[nodeId][phase] : agilePreview[nodeId],
+      nodeId, arch, phase, ...entry, impactLabel: labels[entry.impact],
+      algorithms: algorithms(nodeId, phase),
+      constraints, hasSizeExceeded: exceeded.length > 0,
+      diffId: `diff-${arch}-p${phase}-${nodeId}`,
     };
   }
 
@@ -333,8 +244,8 @@ export function nodeStates(phase: Phase, arch: Arch): Record<NodeId, NodeState> 
 const policy: Record<Phase, string> = [
   'ECDSA P-256 · X25519',
   'ML-DSA-65 · X25519MLKEM768',
-  'NIST + KpqC · alg_id 이중 검증',
-  'SLH-DSA + KpqC · 구 서명 기한부 검증',
+  'NIST + KpqC · alg_id로 프로필 구분',
+  'SLH-DSA + KpqC · ML-DSA-65 신규 서명 중지',
 ];
 
 const pillars: {
@@ -342,7 +253,7 @@ const pillars: {
 }[] = [
   {
     id: 'abstraction', label: '암호 호출 분리',
-    simple: '각 서비스가 암호 라이브러리를 직접 호출합니다.',
+    simple: '각 서비스가 사용할 알고리즘을 소스 코드에서 지정합니다.',
     agile: '공통 인터페이스 뒤에서 정책에 맞는 공급자를 선택합니다.',
   },
   {
@@ -370,16 +281,12 @@ export function blueprint(phase: Phase, arch: Arch, states: Record<NodeId, NodeS
     tagline: agile ? '공통 인터페이스와 중앙 정책이 공급자를 선택합니다.' : '서비스마다 암호 호출과 저장 형식을 직접 관리합니다.',
     hasCentralLayer: agile,
     ...(agile && {
-      centralLayerLabel: '중앙 암호 추상화 계층 · 정책/KMS',
+      centralLayerLabel: '중앙 암호 추상화 계층 · 정책/공급자',
       centralLayerPolicy: policy[phase],
     }),
-    centralLayerChanged: agile && states.auth.changes.length > 0,
+    centralLayerChanged: agile && states.auth.impact !== 'unchanged',
     pillars: pillars.map(pillar => ({
       id: pillar.id, label: pillar.label, active: agile, detail: pillar[arch],
     })),
-    // HSM work is included in the totals, but is infrastructure in the diagram.
-    affectedServiceCount: nodes.filter(node =>
-      node.layer !== 'infra' && states[node.id].changes.length > 0
-    ).length,
   };
 }
