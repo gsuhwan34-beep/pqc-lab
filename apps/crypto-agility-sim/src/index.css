@@ -1,0 +1,227 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
+    'Segoe UI', 'Malgun Gothic', sans-serif;
+  --font-mono:
+    'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, 'Pretendard Variable',
+    'Malgun Gothic', monospace;
+
+  --color-canvas: #f8fafc;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+  --color-line: #e2e8f0;
+
+  /* 구조(시리즈) 색 */
+  --color-simple: #475569;
+  --color-agile: #2563eb;
+
+  /* 상태 색 */
+  --color-config: #0d9488;
+  --color-code: #f59e0b;
+  --color-blocked: #dc2626;
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-13: 0.8125rem;
+  --text-13--line-height: 1.25rem;
+
+  --animate-row-flash: row-flash 400ms ease-out;
+  --animate-drawer-in: drawer-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes row-flash {
+    0% {
+      background-color: #dbeafe;
+    }
+    100% {
+      background-color: transparent;
+    }
+  }
+
+  @keyframes drawer-in {
+    0% {
+      transform: translateX(24px);
+      opacity: 0;
+    }
+    100% {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: calc(var(--header-h, 72px) + 16px);
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-agile);
+    outline-offset: 2px;
+  }
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 표 행 배경은 셀에 칠해야 모든 브라우저에서 동일하게 보인다. */
+.row-flash > td,
+.row-flash > th {
+  animation: var(--animate-row-flash);
+}
+
+/* 한도 슬라이더 */
+.limit-range {
+  appearance: none;
+  width: 100%;
+  height: 20px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.limit-range:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.limit-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--color-ink) var(--fill, 0%),
+    var(--color-line) var(--fill, 0%)
+  );
+}
+
+.limit-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border: 2px solid #fff;
+  border-radius: 9999px;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 1px #94a3b8;
+}
+
+.limit-range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-line);
+}
+
+.limit-range::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-ink);
+}
+
+.limit-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 9999px;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 1px #94a3b8;
+}
+
+.limit-number {
+  appearance: textfield;
+}
+
+.limit-number::-webkit-inner-spin-button,
+.limit-number::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+/* A4 요약 시트: 화면에서는 용지 폭으로, 인쇄 시에는 여백만 남기고 1쪽에 맞춘다. */
+.sheet {
+  width: 100%;
+  max-width: 210mm;
+  padding: 24px 16px;
+}
+
+@media (min-width: 860px) {
+  .sheet {
+    min-height: 297mm;
+    padding: 12mm 13mm;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@page {
+  size: A4 portrait;
+  margin: 10mm 12mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff;
+    min-width: 0;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .sheet-frame {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+  }
+
+  .sheet {
+    max-width: none;
+    min-height: 0;
+    padding: 0;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  .sheet tr,
+  .sheet li {
+    break-inside: avoid;
+  }
+}
