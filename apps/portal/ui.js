@@ -38,12 +38,12 @@ import { TOOLS } from './logic.js';
       <path d="m71 63 46-18 46 11 46-36"/><g fill="#f7df60"><circle cx="71" cy="63" r="4"/><circle cx="117" cy="45" r="4"/><circle cx="163" cy="56" r="4"/><circle cx="209" cy="20" r="4"/></g></g>` },
     6: { panel: '#103e41', on: '#c8f7e4', svg: `<g stroke="#baf6d8" stroke-width="2" fill="none"><rect x="48" y="16" width="168" height="106" rx="9"/><path d="M48 37h168M61 27h4m6 0h4m6 0h4"/><path d="M72 54h38m9 0h44M85 69h73M85 84h50M72 99h72" stroke-width="5" opacity=".55"/><circle cx="176" cy="77" r="36" fill="#103e41" stroke-width="4"/><path d="m202 103 23 23" stroke-width="9" stroke-linecap="round"/><path d="m165 67-10 10 10 10m22-20 10 10-10 10m-7-26-8 32" stroke-width="3" stroke="#f7e37d"/></g>` },
     7: { panel: '#dbe6ff', on: '#244479', svg: `<g stroke="#244479" stroke-width="2.5" fill="none"><path d="M73 15h76l24 24v85H73z" fill="#f7faff"/><path d="M149 15v24h24M91 42h39M91 57h57M91 72h45M91 96h37"/><circle cx="177" cy="83" r="41" fill="#294d88"/><circle cx="177" cy="83" r="32" stroke="#dbe6ff" stroke-dasharray="2 6.377"/><path d="M177 61v22l16 10" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="177" cy="83" r="3" fill="#fff" stroke="#fff"/></g>` },
-    // 봉인된 봉투와 조절하는 기간 세 가지
+    // 봉인된 봉투와 조절하는 숫자 두 개
     8: { panel: '#2b50c4', on: '#e6edff', svg: `<g fill="none" stroke="#132a78" stroke-width="2.5" stroke-linejoin="round">
       <rect x="44" y="30" width="112" height="82" rx="8" fill="#f3f6ff"/><path d="m47 108 38-37m68 37-38-37"/><path fill="#d3deff" d="M47 33c2-2 4-3 6-3h94c2 0 4 1 6 3l-47 45c-4 4-8 4-12 0z"/>
       <circle cx="100" cy="76" r="18" fill="#f7df60"/><path d="M93 75v-5a7 7 0 0 1 14 0v5" stroke-width="3"/><rect x="90" y="74" width="20" height="14" rx="3" fill="#132a78" stroke="none"/>
-      <g stroke-width="5" stroke-linecap="round"><path d="M176 44h60M176 71h60M176 98h60" stroke="#7f9bf0"/><path d="M176 44h42" stroke="#b7f4d3"/><path d="M176 71h18" stroke="#f7df60"/><path d="M176 98h32" stroke="#ffb7a2"/></g>
-      <g><circle cx="218" cy="44" r="8" fill="#b7f4d3"/><circle cx="194" cy="71" r="8" fill="#f7df60"/><circle cx="208" cy="98" r="8" fill="#ffb7a2"/></g></g>` },
+      <g stroke-width="5" stroke-linecap="round"><path d="M176 54h60M176 88h60" stroke="#7f9bf0"/><path d="M176 54h20" stroke="#b7f4d3"/><path d="M176 88h40" stroke="#ffb7a2"/></g>
+      <g><circle cx="196" cy="54" r="9" fill="#b7f4d3"/><circle cx="216" cy="88" r="9" fill="#ffb7a2"/></g></g>` },
   };
 
   function make(tag, className, text) {

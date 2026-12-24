@@ -38,23 +38,12 @@ nav { display: flex; gap: 26px; font-size: 14px; font-weight: 700; }
 nav a { padding: 8px 0; }
 nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-/* 첫 화면: 제목과 8번 계산기 */
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 410px); gap: 28px 48px; align-items: center; padding: 30px 0 28px; }
+.hero { padding: 42px 0 32px; }
 h1 { font-size: clamp(32px, 4.3vw, 56px); line-height: 1.2; letter-spacing: -.075em; }
 h1 span { color: #007464; }
-.hero p { max-width: 35em; margin-top: 14px; font-size: 17px; color: var(--ink-2); }
-.quick { display: block; padding: 20px 22px 16px; border-radius: 19px; background: var(--deep); color: #fff; transition: transform .2s, box-shadow .2s; }
-.quick:hover { transform: translateY(-4px); box-shadow: 0 12px 26px #0c3c3e33; }
-.quick strong { font-size: 20px; line-height: 1.35; letter-spacing: -.055em; }
-.bars { display: grid; gap: 5px; margin: 13px 0 14px; }
-.row { display: flex; gap: 3px; }
-.row i { padding: 5px 10px; border-radius: 6px; font-size: 13px; font-style: normal; font-weight: 700; line-height: 1.4; color: #0b3436; white-space: nowrap; }
-.keep { flex: 0 0 60%; background: var(--mint); }
-.move { flex: 1; background: #f7df60; }
-.threat { flex: 0 0 76%; background: #dbe6ff; }
-.cta { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid #ffffff2e; font-size: 15px; font-weight: 700; color: var(--mint); }
-.cta b, .action b, .links b { font-size: 21px; line-height: 1; transition: transform .2s; }
-.quick:hover b, .cards a:hover b, .links a:hover b { transform: translateX(4px); }
+.hero p { margin-top: 15px; font-size: 18px; color: var(--ink-2); text-wrap: pretty; }
+.action b, .links b { font-size: 21px; line-height: 1; transition: transform .2s; }
+.cards a:hover b, .links a:hover b { transform: translateX(4px); }
 
 /* 분류 */
 .head { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 15px; }
@@ -97,11 +86,10 @@ footer { margin: 28px 0 25px; padding-top: 16px; border-top: 1px solid #d2dce4; 
 .noscript { padding: 24px 0; }
 
 @media (max-width: 1080px) {
-  .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 350px); gap: 28px; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 800px) {
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 26px 0 28px; }
+  .hero { padding: 32px 0 28px; }
   .head { flex-direction: column; align-items: stretch; }
   .links { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .links a { padding: 13px 4px 13px 0; }
@@ -112,13 +100,8 @@ footer { margin: 28px 0 25px; padding-top: 16px; border-top: 1px solid #d2dce4; 
   .brand { font-size: 19px; }
   .brand svg { width: 27px; height: 27px; }
   nav { gap: 18px; font-size: 13px; }
-  .hero { gap: 16px; padding: 20px 0 24px; }
-  .hero p { margin-top: 9px; font-size: 15px; }
-  .quick { padding: 15px 17px 12px; }
-  .quick strong { font-size: 18px; }
-  .bars { margin: 9px 0 11px; }
-  .row i { padding: 3px 9px; font-size: 12px; }
-  .cta { padding-top: 9px; font-size: 14px; }
+  .hero { padding: 24px 0 26px; }
+  .hero p { margin-top: 10px; font-size: 16px; }
   h2 { font-size: 21px; }
   .filter { gap: 5px; padding: 5px 0; }
   .filter button { flex: 1 0 auto; min-height: 44px; padding: 5px clamp(6px, 1.8vw, 10px); font-size: 13px; border-radius: 22px; }

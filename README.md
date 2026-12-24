@@ -15,7 +15,7 @@
 | 5 | [진단 도구 마켓 워치](https://gsuhwan34-beep.github.io/pqc-lab/tool-5/diag-radar/) | 국내외 도구별 지원 범위와 출처 |
 | 6 | [PQC-Scout](https://gsuhwan34-beep.github.io/pqc-lab/tool-5/pqc-scout/) | 로컬 코드 검사와 CBOM 분석 |
 | 7 | [TSA 랩](https://gsuhwan34-beep.github.io/pqc-lab/tool-5/tsa-lab/) | 장기 보관 문서의 시점 증명과 갱신 |
-| 8 | [HNDL 계산기](https://gsuhwan34-beep.github.io/pqc-lab/hndl/) | 기밀 유지 기간에 따른 전환 착수 시점 |
+| 8 | [HNDL 계산기](https://gsuhwan34-beep.github.io/pqc-lab/hndl/) | 비밀 유지 기간과 양자 해독 가정 시점에 따라 전환에 쓸 수 있는 시간 |
 
 기존 [5~7번 묶음](https://gsuhwan34-beep.github.io/pqc-lab/tool-5/)과 개별 주소도 그대로 사용할 수 있습니다.
 
@@ -41,7 +41,7 @@
 5. **[마켓 워치](apps/diag-radar/README.md)** — 공개 자료에 근거한 진단 도구 비교
 6. **[PQC-Scout](apps/pqc-scout/README.md)** — 브라우저에서 코드와 CBOM 점검
 7. **[TSA 랩](apps/tsa-lab/README.md)** — 타임스탬프 갱신 일정과 토큰 용량 비교
-8. **[HNDL 계산기](apps/hndl/README.md)** — 기간 세 가지를 바꿔 보는 전환 일정 시나리오
+8. **[HNDL 계산기](apps/hndl/README.md)** — 숫자 두 개로 전환에 남은 시간과 소요 기간별 착수 여유 확인
 9. **[PQC Lab 포털](apps/portal/README.md)** — 1~8번 도구와 검토 자료 모음
 
 ## 로컬 실행 & 검증

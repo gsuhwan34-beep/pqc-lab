@@ -60,7 +60,7 @@ export const TOOLS = [
   {
     id: 8,
     title: 'HNDL 계산기',
-    description: '기밀 유지 기간과 전환에 걸리는 시간, 양자 위협 시점을 가정해 전환을 언제 시작할지 계산합니다.',
+    description: '비밀 유지 기간과 양자 해독 시점을 가정하면 암호 전환을 끝내기까지 남은 시간을 보여 줍니다.',
     href: globalThis.location?.protocol === 'file:' ? '../hndl/index.html' : root + 'hndl/',
     category: '전환 계획',
     status: 'live',
