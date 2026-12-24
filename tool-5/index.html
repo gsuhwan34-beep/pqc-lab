@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PQC Lab · 양자내성암호 전환 도구 모음</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f8fa;color:#14283c;font:16px/1.6 "Pretendard","Malgun Gothic",sans-serif;word-break:keep-all;margin:0;letter-spacing:-.035em}main{width:min(1150px,91%);margin:auto}
+a{color:inherit;text-decoration:none}a:focus-visible,summary:focus-visible{outline:3px solid #007c69;outline-offset:4px}
+header,nav,.brand,.links a,.action,footer,.tools small,.head{display:flex;align-items:center;gap:15px}header,footer,.links a,.head,.tools small{justify-content:space-between}
+header{padding:22px 0;border-bottom:1px solid #cfd8de}nav{font-size:14px;font-weight:bold;gap:28px}nav a:hover,.links a:hover{text-decoration:underline}
+.brand{font:800 22px/1 Arial,sans-serif;letter-spacing:-1px;gap:10px}
+.brand svg{width:33px;height:33px}.hero{padding:52px 0 35px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(32px,4.5vw,58px);line-height:1.2;letter-spacing:-.075em}
+.hero p{font-size:18px;color:#485f72;margin-top:17px}h1 span{color:#007464}
+.tools,.links{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.tools a{background:white;border-radius:19px;border:1px solid #d6dfe5;overflow:hidden;display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s}
+.tools a:hover{transform:translateY(-4px);box-shadow:0 10px 24px #15304312}
+figure{margin:0;padding:20px 24px 12px;background:#fae47b;color:#192b3c}
+figure svg{display:block;width:100%;height:136px;margin:auto}
+.tools small,.tag{font:700 12px/1.4 Consolas,monospace;letter-spacing:.06em}
+.tools a:nth-child(2) figure{background:#103e41;color:#c8f7e4}.tools a:nth-child(3) figure{background:#dbe6ff;color:#244479}
+.desc{display:flex;flex-direction:column;flex:1;padding:24px}
+h2{font-size:24px;letter-spacing:-.055em;line-height:1.35}
+.desc p{color:#506375;font-size:15px;margin:12px 0 26px}
+.action{font-weight:700;color:#006856;margin-top:auto;justify-content:space-between;border-top:1px solid #e5e9ed;padding-top:15px}
+.action b{font-size:22px;line-height:1}
+details{margin-top:20px;background:#e7efef;border-radius:14px;padding:17px 23px}
+summary{font-weight:bold;cursor:pointer}ol{margin-bottom:0;padding-left:21px}li{margin:8px 0}
+.head{margin:48px 0 18px}.head span,footer{font-size:13px;color:#516879}
+.links a{padding:19px 15px 19px 0;border-top:1px solid #c4cfd6;font-weight:bold}.links small{font-weight:400;color:#516879;display:block;margin-top:3px}
+footer{margin:35px 0 25px;padding-top:18px;border-top:1px solid #d2dce4;flex-wrap:wrap}
+@media(max-width:830px){.tools,.links{grid-template-columns:1fr}.tools a{display:grid;grid-template-columns:37% 1fr}.desc{padding:20px}figure{display:flex;flex-direction:column;padding:20px 14px}.links{gap:0}.links a{padding:14px 0}}
+@media(max-width:560px){.tools a{display:flex}figure svg{height:116px}figure{padding:16px 22px 6px}.hero{padding:32px 0 22px}.hero p{font-size:16px}header,nav{gap:10px}nav{font-size:13px}.brand{font-size:19px}.brand svg{width:26px}.head{margin-top:32px}h2{font-size:21px}.desc p{margin:8px 0 17px}.head span{font-size:12px}details{padding:15px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){.tools a{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#083f41"/><g fill="none" stroke="#b7f4d3" stroke-width="3"><circle cx="18" cy="18" r="10"/><path d="M18 18l13 13m-4-4 4-4"/></g></svg>PQC Lab</div>
+<nav><a href="#tools">전환 도구</a><a href="#learn">더 알아보기</a></nav></header>
+<section class="hero"><h1>양자내성암호 전환,<br><span>어디부터</span> 살펴볼까요?</h1>
+<p>국내외 진단 도구를 비교하고, 코드 속 암호를 찾고, 전자문서의 장기 보관에 필요한 용량을 가늠해 보세요.</p></section>
+<section id="tools" class="tools" aria-label="전환 도구">
+<a href="./diag-radar/">
+<figure><small>01 &nbsp; MARKET WATCH <span>2026.12</span></small>
+<svg viewBox="0 0 280 140" aria-hidden="true"><g stroke="#152d40" stroke-width="2.5" fill="none">
+<path d="M49 115h190M53 25h66M53 34h39"/><path fill="#fff8ce" d="M58 78h27v37H58zM104 57h27v58h-27zM150 69h27v46h-27z"/><path fill="#18354b" d="M196 33h27v82h-27z"/>
+<path d="m71 63 46-18 46 11 46-36"/><g fill="#f7df60"><circle cx="71" cy="63" r="4"/><circle cx="117" cy="45" r="4"/><circle cx="163" cy="56" r="4"/><circle cx="209" cy="20" r="4"/></g></g></svg></figure>
+<div class="desc"><h2>진단 도구 72개 비교</h2><p>무료로 바로 쓸 수 있는 도구는 무엇일까요? 국내외 제품의 점검 범위와 신청 조건을 출처와 함께 살펴봅니다.</p><span class="action">마켓 워치 열기 <b>→</b></span></div></a>
+<a href="./pqc-scout/">
+<figure><small>02 &nbsp; PQC-SCOUT <span>LOCAL</span></small>
+<svg viewBox="0 0 280 140" aria-hidden="true"><g stroke="#baf6d8" stroke-width="2" fill="none"><rect x="48" y="16" width="168" height="106" rx="9"/><path d="M48 37h168M61 27h4m6 0h4m6 0h4"/><path d="M72 54h38m9 0h44M85 69h73M85 84h50M72 99h72" stroke-width="5" opacity=".55"/><circle cx="176" cy="77" r="36" fill="#103e41" stroke-width="4"/><path d="m202 103 23 23" stroke-width="9" stroke-linecap="round"/><path d="m165 67-10 10 10 10m22-20 10 10-10 10m-7-26-8 32" stroke-width="3" stroke="#f7e37d"/></g></svg></figure>
+<div class="desc"><h2>코드와 CBOM 검사</h2><p>금융 이체 예제로 시작하세요. 브라우저에서 암호 사용 위치를 찾고, 서명 크기가 입력한 한도를 넘는지 확인합니다.</p><span class="action">PQC-Scout 실행 <b>→</b></span></div></a>
+<a href="./tsa-lab/">
+<figure><small>03 &nbsp; TSA LAB <span>SIMULATION</span></small>
+<svg viewBox="0 0 280 140" aria-hidden="true"><g stroke="#244479" stroke-width="2.5" fill="none"><path d="M73 15h76l24 24v85H73z" fill="#f7faff"/><path d="M149 15v24h24M91 42h39M91 57h57M91 72h45M91 96h37"/><circle cx="177" cy="83" r="41" fill="#294d88"/><circle cx="177" cy="83" r="32" stroke="#dbe6ff" stroke-dasharray="2 6.377"/><path d="M177 61v22l16 10" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="177" cy="83" r="3" fill="#fff" stroke="#fff"/></g></svg></figure>
+<div class="desc"><h2>타임스탬프 보관 실험</h2><p>15년 뒤에도 계약서의 존재 시점을 입증하려면 어떻게 해야 할까요? 갱신 일정과 필요한 저장 용량을 비교합니다.</p><span class="action">TSA 랩 열기 <b>→</b></span></div></a>
+</section>
+<details><summary>팀 회의에서 3분 안에 시연하기</summary><ol>
+<li><strong>마켓 워치</strong>에서 국내 3종의 차이를 보여 주세요. 무료 도구도 점검 대상과 이용 절차가 다릅니다.</li>
+<li><strong>PQC-Scout</strong>의 금융 이체 예제에서 한 항목의 근거를 펼치고 ‘CBOM 분석으로 넘겨 크기 초과 검사’를 누르세요. 한도를 바꾸면 같은 서명도 결과가 달라집니다.</li>
+<li><strong>TSA 랩</strong>에서 신뢰 상실 가정 연도를 2030년으로 바꾸고 추가 재봉인을 껐다 켜세요. 첫 갱신 연도와 보관 용량이 함께 바뀝니다.</li>
+</ol></details>
+<section id="learn"><div class="head"><h2>더 알아보기</h2><span>인터넷 연결 필요 ↗</span></div>
+<div class="links">
+<a href="https://gsuhwan34-beep.github.io/pqc-lab/"><span>암호 전환 시뮬레이터<small>다음 교체 때 바뀌는 코드 비교</small></span>↗</a>
+<a href="https://gsuhwan34-beep.github.io/pqc-lab/stamp-swap/"><span>도장으로 보는 암호 민첩성<small>교체에 대비한 설계 원리</small></span>↗</a>
+<a href="https://gsuhwan34-beep.github.io/pqc-lab/pqc-map/"><span>세계 PQC 전환 지도<small>나라별 TLS 현황 비교</small></span>↗</a>
+</div></section>
+<footer><span>교육·예비 점검용 프로토타입입니다. 점검 결과만으로 실제 운영 환경의 안전성을 판단할 수 없습니다.</span><a href="https://gsuhwan34-beep.github.io/pqc-lab/tee-pqc-review/">TEE 검토 메모 ↗</a></footer>
+</main></body></html>
