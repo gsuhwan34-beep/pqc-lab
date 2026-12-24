@@ -1,0 +1,68 @@
+const root = 'https://gsuhwan34-beep.github.io/pqc-lab/'
+
+export const TOOLS = [
+  {
+    id: 1,
+    title: '암호 전환 시뮬레이터',
+    description: '암호를 한 번에 교체할 때와 다음 교체까지 미리 준비할 때의 차이를 단계별로 살펴봅니다.',
+    href: root,
+    category: '전환 이해',
+    status: 'live',
+  },
+  {
+    id: 2,
+    title: '크립토 어질리티, 도장에 비유하면',
+    description: '새 도장으로 바꾸는 과정을 보며 암호를 쉽게 교체할 수 있는 구조를 이해합니다.',
+    href: root + 'stamp-swap/',
+    category: '전환 이해',
+    status: 'live',
+  },
+  {
+    id: 3,
+    title: '나라별 양자컴퓨터 대비 지도',
+    description: '세계지도에서 두 나라를 골라 웹사이트와 기기별 양자내성암호 도입 현황을 비교합니다.',
+    href: root + 'pqc-map/',
+    category: '도입 현황',
+    status: 'live',
+  },
+  {
+    id: 4,
+    title: 'TEE 기반 소스코드 PQC 진단',
+    description: '외부에 코드를 올려 진단하는 도구의 개발을 보류한 이유와 대안을 정리한 검토 메모입니다.',
+    href: root + 'tee-pqc-review/',
+    category: '진단 도구',
+    status: 'memo',
+  },
+  {
+    id: 5,
+    title: 'PQC 진단 도구 마켓 워치',
+    description: '국내외 진단 도구의 기능을 비교하고 주요 소식과 근거 자료를 확인합니다.',
+    href: root + 'tool-5/diag-radar/',
+    category: '진단 도구',
+    status: 'live',
+  },
+  {
+    id: 6,
+    title: 'PQC-Scout',
+    description: '브라우저 안에서 코드와 설정 파일의 암호 사용 흔적을 찾고 암호 자산 목록(CBOM)을 점검합니다.',
+    href: root + 'tool-5/pqc-scout/',
+    category: '진단 도구',
+    status: 'live',
+  },
+  {
+    id: 7,
+    title: 'TSA 장기 무결성 랩',
+    description: '전자문서의 타임스탬프를 언제 갱신할지, 토큰을 보관할 공간은 얼마나 필요한지 비교합니다.',
+    href: root + 'tool-5/tsa-lab/',
+    category: '전환 계획',
+    status: 'live',
+  },
+  {
+    id: 8,
+    title: 'HNDL 계산기',
+    description: '기밀 유지 기간과 전환에 걸리는 시간, 양자 위협 시점을 가정해 전환을 언제 시작할지 계산합니다.',
+    href: globalThis.location?.protocol === 'file:' ? '../hndl/index.html' : root + 'hndl/',
+    category: '전환 계획',
+    status: 'live',
+  },
+]

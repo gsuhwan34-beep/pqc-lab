@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PQC Lab · 양자내성암호 전환 도구 모음</title>
+<meta name="description" content="암호 전환의 원리를 이해하고, 코드 속 암호를 찾고, 전환 시작 시점을 계산하는 도구 모음">
+<meta property="og:title" content="PQC Lab · 양자내성암호 전환 도구 모음">
+<meta property="og:description" content="암호 전환의 원리를 이해하고, 코드 속 암호를 찾고, 전환 시작 시점을 계산하는 도구 모음">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gsuhwan34-beep.github.io/pqc-lab/portal/">
+<meta name="theme-color" content="#f7f8fa">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2211%22%20fill%3D%22%23083f41%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23b7f4d3%22%20stroke-width%3D%223%22%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2218%22%20r%3D%2210%22%2F%3E%3Cpath%20d%3D%22M18%2018l13%2013m-4-4%204-4%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="page">
+<header>
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#083f41"/><g fill="none" stroke="#b7f4d3" stroke-width="3"><circle cx="18" cy="18" r="10"/><path d="M18 18l13 13m-4-4 4-4"/></g></svg>PQC Lab</div>
+  <nav aria-label="바로가기"><a href="#tools">도구 모음</a><a href="#guide">보는 순서</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <div>
+      <h1>양자내성암호 전환,<br><span>어디부터</span> 살펴볼까요?</h1>
+      <p>암호 전환의 원리를 이해하고, 코드 속 암호를 찾고, 언제 시작할지 계산해 보세요. 모두 브라우저에서 바로 열립니다.</p>
+    </div>
+    <a class="quick" data-tool="8" href="https://gsuhwan34-beep.github.io/pqc-lab/hndl/">
+      <strong>암호 전환, 언제 시작해야 할까요?</strong>
+      <span class="bars" aria-hidden="true">
+        <span class="row"><i class="keep">비밀 유지 기간</i><i class="move">전환 기간</i></span>
+        <span class="row"><i class="threat">양자 해독까지 남은 시간</i></span>
+      </span>
+      <span class="cta">새 HNDL 계산기로 확인하기 <b aria-hidden="true">→</b></span>
+    </a>
+  </section>
+
+  <section id="tools" aria-labelledby="tools-title">
+    <div class="head"><h2 id="tools-title">도구 모음</h2><div class="filter" id="filter" role="group" aria-label="분류 선택" hidden></div></div>
+    <p class="count" id="count" role="status"></p>
+    <ol class="cards" id="cards"></ol>
+    <noscript><p class="noscript">도구 목록을 보려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
+  </section>
+
+  <section id="guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">처음이라면 이 순서로 보세요</h2>
+    <ol class="links">
+      <li><a data-tool="2" href="https://gsuhwan34-beep.github.io/pqc-lab/stamp-swap/"><span>도장 비유로 원리 이해하기<small>2번 · 암호를 쉽게 교체하는 구조</small></span><b aria-hidden="true">→</b></a></li>
+      <li><a data-tool="6" href="https://gsuhwan34-beep.github.io/pqc-lab/tool-5/pqc-scout/"><span>코드 속 암호 찾기<small>6번 · 예제 코드로 바로 검사</small></span><b aria-hidden="true">→</b></a></li>
+      <li><a data-tool="8" href="https://gsuhwan34-beep.github.io/pqc-lab/hndl/"><span>전환 시작 시점 계산하기<small>8번 · 기간 세 가지만 입력</small></span><b aria-hidden="true">→</b></a></li>
+    </ol>
+  </section>
+</main>
+<footer>교육·예비 점검용 프로토타입입니다. 점검 결과만으로 실제 운영 환경의 안전성을 판단할 수 없습니다.</footer>
+</div>
+<script type="module" src="./ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HNDL 계산기 · 지금 훔쳐 간 비밀, 나중에 열릴까요?</title>
+<meta name="description" content="숫자 세 개로 암호 전환을 언제 시작해야 하는지 확인하는 30초 계산기">
+<meta property="og:title" content="지금 훔쳐 간 비밀, 나중에 열릴까요?">
+<meta property="og:description" content="숫자 세 개로 암호 전환을 언제 시작해야 하는지 확인하는 30초 계산기">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gsuhwan34-beep.github.io/pqc-lab/hndl/">
+<meta name="theme-color" content="#f7f8fa">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2211%22%20fill%3D%22%23083f41%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23b7f4d3%22%20stroke-width%3D%223%22%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2218%22%20r%3D%2210%22%2F%3E%3Cpath%20d%3D%22M18%2018l13%2013m-4-4%204-4%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <a class="brand" href="../portal/index.html" data-portal><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#083f41"/><g fill="none" stroke="#b7f4d3" stroke-width="3"><circle cx="18" cy="18" r="10"/><path d="M18 18l13 13m-4-4 4-4"/></g></svg>PQC Lab</a>
+    <span>HNDL 계산기</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <a class="back" href="../portal/index.html" data-portal><span aria-hidden="true">←</span> 도구 모음</a>
+      <h1>지금 훔쳐 간 비밀,<br><span>나중에</span> 열릴까요?</h1>
+      <p>지금 암호문을 모아 뒀다가 나중에 강력한 양자컴퓨터로 해독하는 위협을 HNDL이라고 합니다. 숫자 세 개로 전환 일정을 가늠해 보세요.</p>
+    </section>
+
+    <div class="work" id="stage">
+      <!-- 좁은 화면에서는 이 묶음 안에서 결론이 위에 붙어, 슬라이더를 움직이는 동안에도 보인다. -->
+      <div class="play">
+        <section class="verdict" aria-label="계산 결과">
+          <div id="verdict" aria-live="polite" aria-atomic="true">
+            <p class="if">이 가정이라면</p>
+            <h2 id="headline"></h2>
+          </div>
+          <svg class="art" viewBox="30 6 130 116" aria-hidden="true" fill="none" stroke="#b7f4d3" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+            <g class="art-open"><path d="M40 56 90 18l50 38"/><path d="M60 82V14h60v68" fill="#103e41" stroke="#f7e37d"/><path d="M71 29h24M71 41h38M71 53h30" stroke="#f7e37d"/><path d="M40 56v58h100V56L90 90z" fill="#103e41"/></g>
+            <g class="art-shut"><path d="M40 40h100v70H40zl50 38 50-38"/><circle cx="138" cy="102" r="17" fill="#103e41"/><path d="M131 101h14v10h-14zM134 101v-4a4 4 0 0 1 8 0v4" stroke="#f7e37d"/></g>
+          </svg>
+        </section>
+
+        <section class="controls card" aria-label="가정 바꾸기">
+          <p class="hint" id="preset-hint">업종 예시로 시작하기</p>
+          <div class="presets" id="presets" role="group" aria-labelledby="preset-hint"></div>
+          <p class="example" id="example"></p>
+          <div class="field x">
+            <label for="in-x">얼마나 오래 비밀이어야 하나요?</label><output for="in-x" id="out-x"></output>
+            <div class="slide"><button type="button" data-key="x" data-step="-1" aria-label="비밀 유지 기간 1년 줄이기">−</button><input id="in-x" type="range" min="1" max="50" step="1"><button type="button" data-key="x" data-step="1" aria-label="비밀 유지 기간 1년 늘리기">+</button></div>
+          </div>
+          <div class="field y">
+            <label for="in-y">암호를 바꾸는 데 얼마나 걸리나요?</label><output for="in-y" id="out-y"></output>
+            <div class="slide"><button type="button" data-key="y" data-step="-1" aria-label="전환 기간 1년 줄이기">−</button><input id="in-y" type="range" min="1" max="20" step="1"><button type="button" data-key="y" data-step="1" aria-label="전환 기간 1년 늘리기">+</button></div>
+          </div>
+          <div class="field z">
+            <label for="in-z">양자 해독이 몇 년 뒤 가능하다고 볼까요?</label><output for="in-z" id="out-z"></output>
+            <div class="slide"><button type="button" data-key="z" data-step="-1" aria-label="양자 해독 가정 시점 1년 당기기">−</button><input id="in-z" type="range" min="1" max="50" step="1"><button type="button" data-key="z" data-step="1" aria-label="양자 해독 가정 시점 1년 미루기">+</button></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="result card" aria-label="타임라인">
+        <p id="detail"></p>
+        <div class="chart" id="chart"><svg id="timeline" role="img"></svg></div>
+        <p class="legend"><span><i class="sealed"></i>잠겨 있음</span><span><i class="opened"></i>읽힐 수 있음</span><span class="how">한 줄은 그해에 만든 자료, 길이는 지켜야 할 기간</span></p>
+        <dl class="dates">
+          <div class="due"><dt>전환 시작 마감</dt><dd id="d-start"></dd></div>
+          <div><dt>2026년에 시작하면 전환 완료</dt><dd id="d-finish"></dd></div>
+          <div><dt>마지막 자료의 비밀 만료</dt><dd id="d-until"></dd></div>
+        </dl>
+        <p class="tip" id="tip"></p>
+      </section>
+
+      <section class="share" aria-label="공유">
+        <div class="card">
+          <div class="buttons">
+            <button type="button" class="main" id="copy">링크 복사</button>
+            <button type="button" id="save">결과 이미지 저장</button>
+          </div>
+          <p class="status" id="status" role="status"></p>
+          <input class="manual" id="manual" type="text" readonly hidden aria-label="공유 링크">
+        </div>
+        <p class="note">2026년 기준 가상 시나리오입니다. 업종별 수치는 예시이며, 실제 유출이나 양자 해독 시점을 예측하지 않습니다. <a href="https://www.etsi.org/deliver/etsi_tr/104000_104099/104016/01.01.01_60/tr_104016v010101p.pdf#page=31" target="_blank" rel="noopener noreferrer">계산 근거 · ETSI 6.8절 ↗</a></p>
+      </section>
+    </div>
+    <noscript><p class="note">계산기를 쓰려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
+  </main>
+
+  <footer><span>교육용 프로토타입입니다. 계산 결과만으로 실제 운영 환경의 안전성을 판단할 수 없습니다.</span><a href="../portal/index.html" data-portal>다른 도구 보기 →</a></footer>
+</div>
+<script type="module" src="./ui.js"></script>
+</body>
+</html>
