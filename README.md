@@ -8,6 +8,8 @@
 - **App #3 — 나라별 양자컴퓨터 대비 지도**: https://gsuhwan34-beep.github.io/pqc-lab/pqc-map/
 - **App #4 — TEE 기반 소스코드 PQC 진단 도구 (검토 후 보류 판정 메모)**: https://gsuhwan34-beep.github.io/pqc-lab/tee-pqc-review/
 
+- **[App #5 — PQC 진단 도구 모음](https://gsuhwan34-beep.github.io/pqc-lab/tool-5/)** · [마켓 워치](https://gsuhwan34-beep.github.io/pqc-lab/tool-5/diag-radar/) · [PQC-Scout](https://gsuhwan34-beep.github.io/pqc-lab/tool-5/pqc-scout/) · [TSA 랩](https://gsuhwan34-beep.github.io/pqc-lab/tool-5/tsa-lab/)
+
 ## 앱 목록
 
 1. **`apps/crypto-agility-sim/` — 암호 전환 시뮬레이터 (v4.3 완성)**
@@ -26,6 +28,10 @@
    - **상태**: 검토 완료 · **제작 보류(폐지)**
    - **사유**: 오픈소스 오프라인 도구(PQ-Proof, cbomkit, sonar-cryptography) 및 국내 무료 폐쇄망 스캐너 대비 외부 업로드 거부감·도입 장벽이 크고 투입 대비 실효성이 낮음
    - **대안 방향**: 로컬·오픈소스 기반 경량 CBOM 도구 및 비업로드형 크립토 어질리티 체험 도구에 집중
+
+5. **[PQC 진단 도구 모음](apps/hub/README.md)**
+   - 마켓 워치에서 국내외 진단 도구를 비교하고 PQC-Scout에서 코드와 CBOM을 브라우저 안에서 점검합니다.
+   - TSA 랩에서 타임스탬프 갱신 일정과 토큰 보관 용량을 비교합니다.
 
 ## 로컬 실행 & 검증
 

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#eceeec" />
+    <meta
+      name="description"
+      content="2026년 12월에 나온 국내외 PQC 진단툴 소식과 도구 비교. 문서로 확인한 사실과 회사 발표를 나눠 적고 출처를 붙였습니다."
+    />
+    <title>PQC 진단툴 2026.12 마켓 워치</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffe03a'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2314191d' stroke-width='3'/%3E%3Cpath d='M16 7a9 9 0 0 0 0 18z' fill='%2314191d'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+    />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600..900&display=swap" />
+    <script>
+      // 화면이 그려지기 전에 테마를 정해 깜빡임을 막는다.
+      try {
+        var t = localStorage.getItem('diag-radar:theme');
+        document.documentElement.dataset.theme =
+          t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
