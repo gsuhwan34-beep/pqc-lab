@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HNDL 계산기 · 지금 훔쳐 간 비밀, 나중에 열릴까요?</title>
+<meta name="description" content="숫자 세 개로 암호 전환을 언제 시작해야 하는지 확인하는 30초 계산기">
+<meta property="og:title" content="지금 훔쳐 간 비밀, 나중에 열릴까요?">
+<meta property="og:description" content="숫자 세 개로 암호 전환을 언제 시작해야 하는지 확인하는 30초 계산기">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gsuhwan34-beep.github.io/pqc-lab/hndl/">
+<meta name="theme-color" content="#f7f8fa">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2211%22%20fill%3D%22%23083f41%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23b7f4d3%22%20stroke-width%3D%223%22%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2218%22%20r%3D%2210%22%2F%3E%3Cpath%20d%3D%22M18%2018l13%2013m-4-4%204-4%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+<style>
+/*
+ * 색, 글꼴, 여백, 카드는 5번 포털(apps/hub/index.html)을 그대로 따른다.
+ * 청록은 잠긴 비밀과 여유, 노랑은 읽힐 수 있는 자료, 적갈색은 양자 해독과 늦음에만 쓴다.
+ */
+:root {
+  color-scheme: light;
+  --ground: #f7f8fa;
+  --card: #ffffff;
+  --ink: #14283c;
+  --ink-2: #485f72;
+  --rule: #d6dfe5;
+  --teal: #006856;
+  --deep: #103e41;
+  --mint: #b7f4d3;
+  --mist: #e7efef;
+  --yellow: #fae47b;
+  --alert: #a43720;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 16px/1.6 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+  letter-spacing: -.035em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+h1, h2, p, dl, dd { margin: 0; }
+a { color: inherit; text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 4px; }
+button, input { font: inherit; color: inherit; letter-spacing: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #007c69; outline-offset: 3px; }
+
+.page { width: min(1150px, 91%); margin: auto; }
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 19px; }
+
+/* 상단바와 제목 */
+.top, footer { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+.top { padding: 22px 0; border-bottom: 1px solid #cfd8de; font-size: 14px; font-weight: 700; }
+.brand { display: flex; align-items: center; gap: 10px; font: 800 22px/1 Arial, sans-serif; letter-spacing: -1px; }
+.brand:hover { text-decoration: none; }
+.brand svg { width: 33px; height: 33px; }
+.hero { padding: 26px 0 30px; }
+.back { display: inline-block; padding: 8px 0; font-size: 14px; font-weight: 700; color: var(--teal); }
+h1 { margin-top: 6px; font-size: clamp(31px, 4vw, 50px); line-height: 1.2; letter-spacing: -.075em; }
+h1 span { color: #007464; }
+.hero p { max-width: 46em; margin-top: 14px; font-size: 17px; color: var(--ink-2); }
+
+/* 왼쪽은 숫자, 오른쪽은 결론과 타임라인이 이어진 카드 한 장 */
+.work {
+  --tone: var(--alert);
+  display: grid;
+  grid-template-columns: clamp(330px, 33vw, 380px) minmax(0, 1fr);
+  grid-template-rows: 9.5rem auto 1fr;
+  grid-template-areas: 'controls verdict' 'controls result' 'share result';
+  column-gap: 18px;
+}
+.work[data-tone='ok'] { --tone: var(--teal); }
+.play { display: contents; }
+
+.verdict { grid-area: verdict; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; padding: 16px 28px; border-radius: 19px 19px 0 0; background: var(--deep); color: #fff; }
+.if { font-size: 15px; font-weight: 700; color: var(--mint); }
+h2 { font-size: clamp(38px, 4.5vw, 56px); line-height: 1.2; letter-spacing: -.065em; font-weight: 800; }
+h2 em { font-style: normal; color: #f7e37d; font-variant-numeric: tabular-nums; }
+.work[data-tone='ok'] h2 em { color: var(--mint); }
+.art { flex: none; width: 124px; height: 110px; }
+.work[data-tone='ok'] .art-open, .work:not([data-tone='ok']) .art-shut { display: none; }
+
+/* 숫자 세 개 */
+.controls { grid-area: controls; padding: 22px 24px 16px; }
+.hint { font-size: 14px; font-weight: 700; }
+.presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+.presets button { min-height: 44px; padding: 4px 2px; border: 1px solid #c4cfd6; border-radius: 12px; background: var(--card); font-size: 15px; font-weight: 700; white-space: nowrap; }
+.presets button:hover { background: var(--mist); }
+.presets button[aria-pressed='true'] { background: var(--deep); border-color: var(--deep); color: var(--mint); }
+.example { min-height: 23px; margin-top: 8px; font-size: 14px; color: var(--ink-2); }
+.field { --c: var(--ink); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 12px; margin-top: 12px; padding-top: 13px; border-top: 1px solid #e5e9ed; }
+.field.x { --c: #007464; }
+.field.z { --c: var(--alert); }
+.field label { font-size: 15px; font-weight: 700; line-height: 1.45; }
+.field output { min-width: 2.1em; font-size: 26px; line-height: 1.1; font-weight: 800; text-align: right; color: var(--c); font-variant-numeric: tabular-nums; }
+.slide { grid-column: 1 / -1; display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 6px; margin: 2px -10px 0; }
+.slide button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; font-size: 22px; line-height: 1; color: var(--ink-2); touch-action: manipulation; }
+.slide button:hover:enabled { background: var(--mist); color: var(--ink); }
+.slide button:disabled { opacity: .35; cursor: default; }
+input[type='range'] { appearance: none; -webkit-appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; --track: linear-gradient(90deg, var(--c) var(--p, 50%), var(--rule) var(--p, 50%)); }
+input[type='range']::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--track); }
+input[type='range']::-moz-range-track { height: 6px; border-radius: 3px; background: var(--track); }
+input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border: 4px solid #fff; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px var(--c); }
+input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border: 4px solid #fff; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px var(--c); }
+input[type='range']:focus-visible { outline-offset: -4px; border-radius: 10px; }
+
+/* 타임라인 */
+.result { grid-area: result; display: flex; flex-direction: column; min-width: 0; padding: 22px 28px 24px; border-top: 0; border-radius: 0 0 19px 19px; }
+#detail { min-height: 3.2em; color: var(--ink-2); }
+.chart { position: relative; flex: 1 0 310px; margin-top: 14px; }
+.chart > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.chart text { font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; font-size: 13px; color: var(--ink-2); }
+.legend i { display: inline-block; width: 22px; height: 11px; margin-right: 6px; border-radius: 2px; }
+.legend .sealed { background: #0f6f62; }
+.legend .opened { background: var(--yellow); box-shadow: inset 0 0 0 1px #a08014; }
+.dates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 18px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.dates div { display: flex; flex-direction: column; justify-content: space-between; }
+.dates dt { font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.dates dd { font-size: 25px; line-height: 1.35; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.due dd { color: var(--tone); }
+.tip { margin-top: 12px; font-size: 15px; font-weight: 700; }
+
+/* 공유 */
+.share { grid-area: share; display: flex; flex-direction: column; gap: 18px; min-width: 0; margin-top: 18px; }
+.share .card { padding: 20px 24px 12px; }
+.buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.buttons button { min-height: 48px; padding: 8px 6px; border: 1px solid #aebcc5; border-radius: 12px; background: var(--card); font-size: 15px; font-weight: 700; }
+.buttons button:hover { background: var(--mist); }
+.buttons .main { background: var(--teal); border-color: var(--teal); color: #fff; }
+.buttons .main:hover { background: #005244; }
+.buttons button[aria-busy='true'] { opacity: .6; }
+.status { min-height: 22px; margin-top: 6px; font-size: 14px; font-weight: 700; color: var(--teal); }
+.manual { width: 100%; height: 44px; margin: 4px 0 8px; padding: 0 12px; border: 1px solid #aebcc5; border-radius: 12px; background: var(--card); font-size: 16px; }
+.note { padding: 17px 23px; border-radius: 14px; background: var(--mist); font-size: 14px; color: #3f5567; }
+.note a { font-weight: 700; color: var(--teal); text-decoration: underline; text-underline-offset: 3px; }
+
+footer { flex-wrap: wrap; margin: 35px 0 25px; padding-top: 18px; border-top: 1px solid #d2dce4; font-size: 13px; color: #516879; }
+footer a { padding: 6px 0; font-weight: 700; color: var(--teal); }
+
+@media (max-width: 1080px) and (min-width: 901px) {
+  .art { width: 92px; height: 82px; }
+  .verdict { padding-inline: 22px; }
+  .result { padding-inline: 22px; }
+  #detail { min-height: 4.8em; }
+}
+
+@media (max-width: 900px) {
+  /* 키보드로 옮겨 다닐 때 붙어 있는 결론에 가려지지 않게 한다. */
+  html { scroll-padding-top: 130px; }
+  .work, .play { display: block; }
+  .verdict { position: sticky; top: 8px; z-index: 2; padding: 13px 22px 14px; border-radius: 19px; box-shadow: 0 0 0 8px var(--ground); }
+  .if { font-size: 13px; line-height: 1.5; }
+  h2 { font-size: clamp(26px, 8.4vw, 46px); }
+  .art { width: 76px; height: 68px; }
+  .controls { margin-top: 12px; }
+  .result { margin-top: 18px; border-top: 1px solid var(--rule); border-radius: 19px; }
+  .chart { flex: none; height: 290px; }
+}
+
+@media (max-width: 560px) {
+  .top { padding: 16px 0; }
+  .brand { font-size: 19px; }
+  .brand svg { width: 26px; height: 26px; }
+  .top { font-size: 13px; }
+  .hero { padding: 10px 0 18px; }
+  h1 { margin-top: 2px; }
+  .hero p { margin-top: 10px; font-size: 15px; }
+  .verdict { padding-inline: 17px; }
+  .art { width: 58px; height: 52px; }
+  .controls { padding: 16px 16px 8px; }
+  .field { margin-top: 8px; padding-top: 10px; }
+  .slide { margin-top: 0; }
+  .result { padding: 18px 16px; }
+  #detail { min-height: 0; font-size: 15px; }
+  .chart { height: 256px; }
+  .dates { grid-template-columns: minmax(0, 1fr); gap: 4px; padding-top: 10px; }
+  .dates div { flex-direction: row; align-items: baseline; gap: 12px; }
+  .dates dt { font-size: 14px; }
+  .dates dd { font-size: 21px; }
+  .share .card { padding: 16px 16px 8px; }
+  .note { padding: 15px 16px; font-size: 13px; }
+}
+@media (max-width: 430px) {
+  .art { display: none; }
+}
+@media (max-width: 350px) {
+  .presets { grid-template-columns: 1fr 1fr; }
+}
+
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <a class="brand" href="../portal/index.html" data-portal><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#083f41"/><g fill="none" stroke="#b7f4d3" stroke-width="3"><circle cx="18" cy="18" r="10"/><path d="M18 18l13 13m-4-4 4-4"/></g></svg>PQC Lab</a>
+    <span>HNDL 계산기</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <a class="back" href="../portal/index.html" data-portal><span aria-hidden="true">←</span> 도구 모음</a>
+      <h1>지금 훔쳐 간 비밀,<br><span>나중에</span> 열릴까요?</h1>
+      <p>지금 암호문을 모아 뒀다가 나중에 강력한 양자컴퓨터로 해독하는 위협을 HNDL이라고 합니다. 숫자 세 개로 전환 일정을 가늠해 보세요.</p>
+    </section>
+
+    <div class="work" id="stage">
+      <!-- 좁은 화면에서는 이 묶음 안에서 결론이 위에 붙어, 슬라이더를 움직이는 동안에도 보인다. -->
+      <div class="play">
+        <section class="verdict" aria-label="계산 결과">
+          <div id="verdict" aria-live="polite" aria-atomic="true">
+            <p class="if">이 가정이라면</p>
+            <h2 id="headline"></h2>
+          </div>
+          <svg class="art" viewBox="30 6 130 116" aria-hidden="true" fill="none" stroke="#b7f4d3" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+            <g class="art-open"><path d="M40 56 90 18l50 38"/><path d="M60 82V14h60v68" fill="#103e41" stroke="#f7e37d"/><path d="M71 29h24M71 41h38M71 53h30" stroke="#f7e37d"/><path d="M40 56v58h100V56L90 90z" fill="#103e41"/></g>
+            <g class="art-shut"><path d="M40 40h100v70H40zl50 38 50-38"/><circle cx="138" cy="102" r="17" fill="#103e41"/><path d="M131 101h14v10h-14zM134 101v-4a4 4 0 0 1 8 0v4" stroke="#f7e37d"/></g>
+          </svg>
+        </section>
+
+        <section class="controls card" aria-label="가정 바꾸기">
+          <p class="hint" id="preset-hint">업종 예시로 시작하기</p>
+          <div class="presets" id="presets" role="group" aria-labelledby="preset-hint"></div>
+          <p class="example" id="example"></p>
+          <div class="field x">
+            <label for="in-x">얼마나 오래 비밀이어야 하나요?</label><output for="in-x" id="out-x"></output>
+            <div class="slide"><button type="button" data-key="x" data-step="-1" aria-label="비밀 유지 기간 1년 줄이기">−</button><input id="in-x" type="range" min="1" max="50" step="1"><button type="button" data-key="x" data-step="1" aria-label="비밀 유지 기간 1년 늘리기">+</button></div>
+          </div>
+          <div class="field y">
+            <label for="in-y">암호를 바꾸는 데 얼마나 걸리나요?</label><output for="in-y" id="out-y"></output>
+            <div class="slide"><button type="button" data-key="y" data-step="-1" aria-label="전환 기간 1년 줄이기">−</button><input id="in-y" type="range" min="1" max="20" step="1"><button type="button" data-key="y" data-step="1" aria-label="전환 기간 1년 늘리기">+</button></div>
+          </div>
+          <div class="field z">
+            <label for="in-z">양자 해독이 몇 년 뒤 가능하다고 볼까요?</label><output for="in-z" id="out-z"></output>
+            <div class="slide"><button type="button" data-key="z" data-step="-1" aria-label="양자 해독 가정 시점 1년 당기기">−</button><input id="in-z" type="range" min="1" max="50" step="1"><button type="button" data-key="z" data-step="1" aria-label="양자 해독 가정 시점 1년 미루기">+</button></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="result card" aria-label="타임라인">
+        <p id="detail"></p>
+        <div class="chart" id="chart"><svg id="timeline" role="img"></svg></div>
+        <p class="legend"><span><i class="sealed"></i>잠겨 있음</span><span><i class="opened"></i>읽힐 수 있음</span><span class="how">한 줄은 그해에 만든 자료, 길이는 지켜야 할 기간</span></p>
+        <dl class="dates">
+          <div class="due"><dt>전환 시작 마감</dt><dd id="d-start"></dd></div>
+          <div><dt>2026년에 시작하면 전환 완료</dt><dd id="d-finish"></dd></div>
+          <div><dt>마지막 자료의 비밀 만료</dt><dd id="d-until"></dd></div>
+        </dl>
+        <p class="tip" id="tip"></p>
+      </section>
+
+      <section class="share" aria-label="공유">
+        <div class="card">
+          <div class="buttons">
+            <button type="button" class="main" id="copy">링크 복사</button>
+            <button type="button" id="save">결과 이미지 저장</button>
+          </div>
+          <p class="status" id="status" role="status"></p>
+          <input class="manual" id="manual" type="text" readonly hidden aria-label="공유 링크">
+        </div>
+        <p class="note">2026년 기준 가상 시나리오입니다. 업종별 수치는 예시이며, 실제 유출이나 양자 해독 시점을 예측하지 않습니다. <a href="https://www.etsi.org/deliver/etsi_tr/104000_104099/104016/01.01.01_60/tr_104016v010101p.pdf#page=31" target="_blank" rel="noopener noreferrer">계산 근거 · ETSI 6.8절 ↗</a></p>
+      </section>
+    </div>
+    <noscript><p class="note">계산기를 쓰려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
+  </main>
+
+  <footer><span>교육용 프로토타입입니다. 계산 결과만으로 실제 운영 환경의 안전성을 판단할 수 없습니다.</span><a href="../portal/index.html" data-portal>다른 도구 보기 →</a></footer>
+</div>
+<script type="module">
+const { BASE_YEAR, PRESETS, calculate, readScenario, shareUrl, downloadCard } = (() => {
+const BASE_YEAR = 2026
+
+// 업종별 가상 사례입니다. 법정 보존 기간이나 공식 전환 기한을 뜻하지 않습니다.
+const PRESETS = [
+  { id: 'finance', label: '금융', example: '대출 심사 자료', x: 10, y: 3, z: 8 },
+  { id: 'healthcare', label: '의료', example: '환자 진료 기록', x: 20, y: 5, z: 8 },
+  { id: 'defense', label: '국방', example: '작전 계획 문서', x: 30, y: 7, z: 8 },
+  { id: 'enterprise', label: '일반기업', example: '신제품 설계도', x: 5, y: 2, z: 8 },
+]
+
+const limits = { x: 50, y: 20, z: 50 }
+const defaultScenario = { x: 10, y: 3, z: 8 }
+const publicUrl = 'https://gsuhwan34-beep.github.io/pqc-lab/hndl/'
+
+function valid(scenario) {
+  return Object.entries(limits).every(([key, max]) => {
+    const value = scenario[key]
+    return Number.isInteger(value) && value >= 1 && value <= max
+  })
+}
+
+function checkDurations(scenario) {
+  if (!valid(scenario)) throw new RangeError('기밀 유지와 양자 위협은 1~50년, 전환은 1~20년 사이의 정수로 입력하세요.')
+}
+
+function calculate({ x, y, z }) {
+  checkDurations({ x, y, z })
+  const margin = z - x - y
+  return {
+    margin,
+    startYear: BASE_YEAR + margin,
+    threatYear: BASE_YEAR + z,
+    finishYear: BASE_YEAR + y,
+    protectedUntil: BASE_YEAR + y + x,
+  }
+}
+
+function readScenario() {
+  const params = new URLSearchParams(globalThis.location?.hash?.slice(1))
+  const scenario = {}
+  for (const key of Object.keys(limits)) {
+    const value = params.get(key)
+    if (!/^[1-9]\d?$/.test(value)) return { ...defaultScenario }
+    scenario[key] = Number(value)
+  }
+  return params.size === 3 && valid(scenario) ? scenario : { ...defaultScenario }
+}
+
+function shareUrl({ x, y, z }) {
+  checkDurations({ x, y, z })
+  const here = globalThis.location
+  const local = !/^https?:$/.test(here?.protocol) ||
+    /^(?:localhost|.*\.localhost|127\..*|0\.0\.0\.0|\[::1\])$/.test(here.hostname)
+  const url = new URL(local ? publicUrl : here.origin + here.pathname)
+  url.hash = new URLSearchParams({ x, y, z }).toString()
+  return url.href
+}
+
+function downloadCard({ x, y, z }) {
+  const { margin, startYear, threatYear, finishYear, protectedUntil } = calculate({ x, y, z })
+  const canvas = document.createElement('canvas')
+  canvas.width = 1200
+  canvas.height = 675
+  const ctx = canvas.getContext('2d')
+  const text = (line, left, top, size, weight, color, width, align = 'left') => {
+    ctx.fillStyle = color
+    ctx.textAlign = align
+    ctx.font = `${weight} ${size}px Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`
+    ctx.fillText(line, left, top, width)
+  }
+  const box = (left, top, width, height, radius, fill, border) => {
+    const right = left + width
+    const bottom = top + height
+    ctx.beginPath()
+    ctx.moveTo(left + radius, top)
+    ctx.arcTo(right, top, right, bottom, radius)
+    ctx.arcTo(right, bottom, left, bottom, radius)
+    ctx.arcTo(left, bottom, left, top, radius)
+    ctx.arcTo(left, top, right, top, radius)
+    ctx.closePath()
+    ctx.fillStyle = fill
+    ctx.fill()
+    if (border) {
+      ctx.strokeStyle = border
+      ctx.lineWidth = 2
+      ctx.stroke()
+    }
+  }
+  // 포털 로고와 같은 40×40 좌표를 배율만 바꿔 그립니다.
+  const mark = (left, top, scale, color) => {
+    ctx.strokeStyle = color
+    ctx.lineWidth = 3 * scale
+    ctx.beginPath()
+    ctx.arc(left + 18 * scale, top + 18 * scale, 10 * scale, 0, Math.PI * 2)
+    ctx.moveTo(left + 18 * scale, top + 18 * scale)
+    ctx.lineTo(left + 31 * scale, top + 31 * scale)
+    ctx.moveTo(left + 27 * scale, top + 27 * scale)
+    ctx.lineTo(left + 31 * scale, top + 23 * scale)
+    ctx.stroke()
+  }
+
+  ctx.fillStyle = '#f7f8fa'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  box(64, 34, 46, 46, 12.65, '#083f41')
+  mark(64, 34, 1.15, '#b7f4d3')
+  text('PQC Lab', 124, 67, 29, 800, '#14283c', 300)
+  text(`HNDL 계산기   ·   ${BASE_YEAR}년 기준`, 1136, 66, 23, 600, '#506375', 600, 'right')
+
+  box(64, 104, 1072, 210, 24, '#103e41')
+  mark(960, 120, 4.6, '#1d5557')
+  const result = margin < 0 ? `전환 착수 시한 ${-margin}년 경과` :
+    margin === 0 ? `${BASE_YEAR}년이 전환 착수 시한` : `전환 착수까지 ${margin}년 여유`
+  text(result, 104, 210, 68, 800, margin < 0 ? '#ffc7b5' : margin === 0 ? '#fae47b' : '#b7f4d3', 860)
+  text(`계산상 착수 시한 ${startYear}년   ·   양자 위협 가정 시점 ${threatYear}년`, 104, 268, 28, 600, '#ffffff', 860)
+
+  for (const [left, label, years] of [[64, '기밀 유지', x], [436, '전환 소요', y], [808, '양자 위협까지', z]]) {
+    box(left, 334, 328, 116, 19, '#ffffff', '#d6dfe5')
+    text(label, left + 28, 401, 25, 600, '#506375', 160)
+    text(`${years}년`, left + 300, 408, 46, 800, '#006856', 110, 'right')
+  }
+  text('+', 414, 402, 30, 700, '#506375', 40, 'center')
+  text('/', 786, 402, 30, 700, '#506375', 40, 'center')
+
+  box(64, 470, 1072, 114, 19, '#e7efef')
+  text(`${BASE_YEAR}년에 시작하면 ${finishYear}년에 전환을 마칩니다.`, 92, 516, 26, 600, '#14283c', 1016)
+  text(`전환 직전 자료는 ${protectedUntil}년까지 기밀을 유지해야 합니다.`, 92, 558, 26, 600, '#14283c', 1016)
+  text('입력한 가정으로 계산한 예시이며 공식 기한이나 실제 위협 시점을 예측하지 않습니다.', 64, 630, 22, 400, '#506375', 1072)
+
+  const link = document.createElement('a')
+  link.href = canvas.toDataURL('image/png')
+  link.download = `pqc-hndl-${x}-${y}-${z}.png`
+  document.body.append(link)
+  try {
+    link.click()
+  } finally {
+    link.remove()
+  }
+}
+
+return { BASE_YEAR, PRESETS, calculate, readScenario, shareUrl, downloadCard }
+})();
+
+
+// 빌드가 logic.js와 한 파일로 합치므로 화면 코드의 이름은 모두 이 함수 안에 둔다.
+(() => {
+  const byId = (id) => document.getElementById(id);
+  if (location.protocol !== 'file:') document.querySelectorAll('[data-portal]').forEach((a) => { a.href = '../portal/'; });
+  const KEYS = ['x', 'y', 'z'];
+  const LIMIT = { x: 50, y: 20, z: 50 };
+  const COLOR = { ink: '#14283c', soft: '#485f72', card: '#ffffff', line: '#dde5ea', seal: '#0f6f62', sealInk: '#a5e3cd', open: '#fae47b', openEdge: '#a08014', tear: '#a43720', safe: '#006856' };
+  const FONT = "Pretendard,'Malgun Gothic','Apple SD Gothic Neo',sans-serif";
+  const CODE = "Consolas,'SF Mono',Menlo,monospace";
+
+  // 봉투가 뜯기면 드러나는 글자. 모두 지어낸 자료 이름이다.
+  const SECRETS = [
+    [/금융|은행|financ|bank/i, ['고객 계좌 목록', '거래 내역', '대출 심사 자료', '신용 정보', '투자 계약서']],
+    [/의료|병원|medic|health/i, ['진료 기록', '유전자 검사 결과', '처방 내역', '수술 기록', '영상 판독 자료']],
+    [/국방|군사|defen[cs]e|milit/i, ['작전 계획', '장비 설계 자료', '배치 현황', '통신 기록', '훈련 보고서']],
+    [/./, ['신제품 설계도', '계약서', '인사 기록', '고객 명단', '연구 노트']],
+  ];
+  const secretsFor = (preset) => SECRETS.find(([re]) => re.test(preset ? preset.id + ' ' + preset.label : '일반'))[1];
+
+  // 줄마다 늘 같은 암호문이 보이도록 고정된 난수를 쓴다.
+  const cipherRows = Array.from({ length: LIMIT.y + 1 }, (_, row) => {
+    let n = 7919 * (row + 3), s = '';
+    for (let i = 0; i < 190; i++) {
+      n = (n * 48271) % 2147483647;
+      s += '0123456789ABCDEF#%&/+=XZ'[n % 24];
+    }
+    return s;
+  });
+
+  const clampKey = (key, n) => Math.min(LIMIT[key], Math.max(1, Math.round(Number(n)) || 1));
+  const pick = (s) => ({ x: clampKey('x', s.x), y: clampKey('y', s.y), z: clampKey('z', s.z) });
+  const same = (a, b) => KEYS.every((k) => a[k] === b[k]);
+
+  let state = pick(readScenario());
+  let sector = PRESETS.find((p) => same(p, state)) || null;
+
+  /* ---------- 타임라인 ---------- */
+  const svg = byId('timeline');
+  const chart = byId('chart');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const spanOf = (s) => Math.max(s.x + s.y, s.z, 9) * 1.05;
+  let shown = { ...state, span: spanOf(state) };
+  let frame = 0;
+
+  const f1 = (n) => n.toFixed(1);
+
+  // 뜯긴 가장자리. dir 1이면 아래로, -1이면 위로 그린다.
+  function tornEdge(x, top, height, dir) {
+    const teeth = Math.max(2, Math.round(height / 5));
+    let d = '';
+    for (let i = 1; i <= teeth; i++) {
+      const at = dir > 0 ? i : teeth - i;
+      const off = i === teeth ? 0 : i % 2 ? 3 : -2;
+      d += `L${f1(x + off)} ${f1(top + (height * at) / teeth)}`;
+    }
+    return d;
+  }
+
+  function draw() {
+    const W = chart.clientWidth, H = chart.clientHeight;
+    if (!W || !H) return;
+    const now = calculate(state);
+    const late = now.margin < 0;
+    const gutter = W < 520 ? 38 : 48;
+    const small = W < 520 ? 11 : 13;
+    const top = 60, bottom = H - 26;
+    const X = (years) => gutter + (years / shown.span) * (W - gutter - 2);
+    const rows = state.y + 1;
+    const step = Math.min((bottom - top - 6) / (shown.y + 1), 62);
+    const bar = Math.max(step - Math.max(2, step * .16), 3);
+    const first = top + Math.max(0, (bottom - top - 6 - step * rows) / 2);
+    const quantumX = X(shown.z);
+    const endX = X(shown.x + shown.y);
+    const words = secretsFor(sector);
+    let out = '';
+
+    // 연도 눈금
+    const perYear = X(1) - X(0);
+    const gap = [1, 2, 5, 10, 20].find((n) => n * perYear >= 46) || 20;
+    out += `<text x="${gutter}" y="${H - 6}" font-size="${small}" font-weight="700" fill="${COLOR.ink}">${BASE_YEAR}</text>`;
+    for (let year = Math.ceil((BASE_YEAR + 1) / gap) * gap; X(year - BASE_YEAR) < W - 16; year += gap) {
+      const at = X(year - BASE_YEAR);
+      out += `<path d="M${f1(at)} ${top}V${bottom}" stroke="${COLOR.line}"/>`;
+      if (at - gutter > 50) out += `<text x="${f1(at)}" y="${H - 6}" text-anchor="middle" font-size="${small}" fill="${COLOR.soft}">${year}</text>`;
+    }
+    out += `<path d="M${gutter} ${bottom}H${W}" stroke="${COLOR.ink}" stroke-width="1.5"/>`;
+
+    // 한 줄 = 그해에 만든 자료
+    const labelEvery = Math.ceil((small + 3) / step);
+    const size = Math.min(17, bar * .6);
+    for (let i = 0; i < rows; i++) {
+      const y = first + i * step;
+      const from = X(i), to = X(i + shown.x);
+      const cut = Math.min(Math.max(quantumX, from), to);
+      const baseline = bar / 2 + size * .36;
+      if ((rows - 1 - i) % labelEvery === 0) out += `<text x="${gutter - 8}" y="${f1(y + bar / 2 + small * .36)}" text-anchor="end" font-size="${small}" fill="${COLOR.soft}">${BASE_YEAR + i}</text>`;
+      const torn = to - cut > 1;
+      if (cut - from > 1) {
+        const edge = torn ? cut - 3 : cut;
+        const right = torn ? `L${f1(edge)} ${f1(y)}${tornEdge(edge, y, bar, 1)}` : `H${f1(edge)}V${f1(y + bar)}`;
+        out += `<path d="M${f1(from)} ${f1(y)}${right}H${f1(from)}Z" fill="${COLOR.seal}"/>`;
+        if (bar >= 9) out += `<svg x="${f1(from)}" y="${f1(y)}" width="${f1(Math.max(0, edge - from - 3))}" height="${f1(bar)}" overflow="hidden"><text x="5" y="${f1(baseline)}" font-family="${CODE}" font-size="${f1(size)}" fill="${COLOR.sealInk}" xml:space="preserve">${cipherRows[i].replace(/&/g, '&amp;')}</text></svg>`;
+      }
+      if (torn) {
+        const left = cut + 3;
+        const start = cut - from > 1 ? `${tornEdge(left, y, bar, -1)}Z` : 'Z';
+        out += `<path d="M${f1(left)} ${f1(y)}H${f1(Math.max(left, to))}V${f1(y + bar)}H${f1(left)}${start}" fill="${COLOR.open}"${bar >= 9 ? ` stroke="${COLOR.openEdge}"` : ''}/>`;
+        if (bar >= 9) {
+          const word = words[i % words.length];
+          const available = to - left - 12;
+          const labelSize = Math.min(size, Math.max(11, available / word.length));
+          const line = [word, ...word.split(' '), '자료'].find(s => s.length * labelSize <= available) || '';
+          out += `<svg x="${f1(left)}" y="${f1(y)}" width="${f1(Math.max(0, to - left - 3))}" height="${f1(bar)}" overflow="hidden"><text x="6" y="${f1(bar / 2 + labelSize * .36)}" font-size="${f1(labelSize)}" font-weight="700" fill="${COLOR.ink}" xml:space="preserve">${line}</text></svg>`;
+        }
+      }
+    }
+
+    // 뜯는 선과 차이
+    out += `<path d="M${f1(quantumX)} 24V${bottom}" stroke="${COLOR.tear}" stroke-width="2.5" stroke-dasharray="1 6" stroke-linecap="round"/>`;
+    out += `<g data-flag><rect y="0" height="25" rx="8" fill="${COLOR.tear}"/><text y="17" text-anchor="middle" font-size="${small}" font-weight="700" fill="#fff">${now.threatYear}년 양자 해독 가정</text></g>`;
+    if (now.margin !== 0) {
+      const a = Math.min(quantumX, endX), b = Math.max(quantumX, endX);
+      const tone = late ? COLOR.tear : COLOR.safe;
+      const label = late ? `${-now.margin}년 초과` : `${now.margin}년 여유`;
+      out += `<path d="M${f1(a)} 38v12M${f1(a)} 44H${f1(b)}M${f1(b)} 38v12" fill="none" stroke="${tone}" stroke-width="2"/>`;
+      const wide = b - a > 84;
+      const lx = wide ? (a + b) / 2 : a > 84 ? a - 8 : b + 8;
+      out += `<text x="${f1(lx)}" y="49" text-anchor="${wide ? 'middle' : a > 84 ? 'end' : 'start'}" font-size="${small + 1}" font-weight="700" fill="${tone}" stroke="${COLOR.card}" stroke-width="8" paint-order="stroke" stroke-linejoin="round">${label}</text>`;
+    }
+
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('font-family', FONT);
+    svg.innerHTML = out;
+
+    const flag = svg.querySelector('[data-flag]');
+    const text = flag.lastChild, box = flag.firstChild;
+    const width = text.getComputedTextLength() + 20;
+    const center = Math.min(Math.max(quantumX, width / 2), W - width / 2);
+    text.setAttribute('x', f1(center));
+    box.setAttribute('x', f1(center - width / 2));
+    box.setAttribute('width', f1(width));
+  }
+
+  function animate() {
+    cancelAnimationFrame(frame);
+    const goal = { ...state, span: spanOf(state) };
+    const tick = () => {
+      let moving = false;
+      for (const k in goal) {
+        const d = goal[k] - shown[k];
+        if (calm.matches || Math.abs(d) < .02) shown[k] = goal[k];
+        else { shown[k] += d * .24; moving = true; }
+      }
+      draw();
+      if (moving) frame = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+
+  /* ---------- 문구 ---------- */
+  function setText(id, value) {
+    const el = byId(id);
+    if (el.textContent !== value) el.textContent = value;
+  }
+
+  function setHeadline(strong, rest) {
+    const h = byId('headline');
+    if (h.textContent === strong + rest) return;
+    const em = document.createElement('em');
+    em.textContent = strong;
+    h.replaceChildren(em, rest);
+  }
+
+  function describe(r) {
+    const { x, z } = state;
+    if (r.margin < 0) {
+      setHeadline(`${-r.margin}년`, ' 늦었습니다');
+      setText('detail', `${BASE_YEAR}년에 전환을 시작하면 전환 직전 자료를 ${r.protectedUntil}년까지 보호해야 합니다. 양자 해독이 가능하다고 가정한 ${r.threatYear}년보다 ${-r.margin}년 더 필요합니다.`);
+      setText('tip', z > x
+        ? `전환을 ${z - x}년 안에 끝내면 제때 맞출 수 있습니다.`
+        : z === x ? '기준 연도에 만든 자료부터 여유가 없습니다. 장기 기밀 자료를 먼저 살펴보세요.'
+          : `${BASE_YEAR}년에 만든 자료도 기밀 유지 기간이 가정한 위협 시점을 넘습니다.`);
+    } else if (r.margin === 0) {
+      setHeadline(`${BASE_YEAR}년`, '이 기한입니다');
+      setText('detail', `${r.startYear}년에 시작하면 마지막 자료의 기밀 유지 기간이 끝나는 해와 양자 해독을 가정한 해가 ${r.protectedUntil}년으로 같습니다.`);
+      setText('tip', '한 해만 미뤄도 읽힐 수 있는 자료가 생깁니다.');
+    } else {
+      setHeadline(`${r.margin}년`, ' 안에 시작하세요');
+      setText('detail', `늦어도 ${r.startYear}년에 전환을 시작하면 마지막 자료의 기밀 유지 기간이 양자 해독을 가정한 ${r.threatYear}년까지 끝납니다.`);
+      setText('tip', `${r.startYear}년보다 늦게 시작하면 읽힐 수 있는 자료가 생깁니다.`);
+    }
+    setText('d-start', `${r.startYear}년`);
+    setText('d-finish', `${r.finishYear}년`);
+    setText('d-until', `${r.protectedUntil}년`);
+    svg.setAttribute('aria-label', `${BASE_YEAR}년부터 ${r.finishYear}년 전환 직전까지 만든 자료는 길게는 ${r.protectedUntil}년까지 비밀로 지켜야 합니다. 양자 해독은 ${r.threatYear}년에 가능하다고 가정했습니다.`);
+  }
+
+  /* ---------- 조작 ---------- */
+  const presetBox = byId('presets');
+  const presetButtons = PRESETS.map((preset) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = preset.label;
+    b.addEventListener('click', () => { sector = preset; update(preset, true); });
+    presetBox.append(b);
+    return b;
+  });
+
+  function update(next, commit) {
+    state = pick({ ...state, ...next });
+    const exact = sector && same(sector, state) ? sector : PRESETS.find((p) => same(p, state));
+    sector = exact || null;
+    presetButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(PRESETS[i] === exact)));
+    setText('example', exact ? `예시 · ${exact.example}` : '직접 정한 숫자로 계산하고 있습니다.');
+    for (const k of KEYS) {
+      const input = byId('in-' + k);
+      input.value = state[k];
+      input.setAttribute('aria-valuetext', `${state[k]}년`);
+      input.style.setProperty('--p', `${((state[k] - 1) / (LIMIT[k] - 1)) * 100}%`);
+      setText('out-' + k, `${state[k]}년`);
+    }
+    document.querySelectorAll('[data-step]').forEach((b) => {
+      const k = b.dataset.key;
+      b.disabled = clampKey(k, state[k] + Number(b.dataset.step)) === state[k];
+    });
+    const result = calculate(state);
+    byId('stage').dataset.tone = result.margin < 0 ? 'late' : 'ok';
+    describe(result);
+    byId('manual').hidden = true;
+    setText('status', '');
+    animate();
+    if (commit) remember();
+  }
+
+  // 새로고침해도 같은 숫자가 남도록 주소만 바꾼다.
+  function remember() {
+    try { history.replaceState(null, '', new URL(shareUrl(state), location.href).hash || '#'); } catch { /* 주소를 못 바꿔도 계산은 된다 */ }
+  }
+
+  for (const k of KEYS) {
+    const input = byId('in-' + k);
+    input.addEventListener('input', () => update({ [k]: input.value }));
+    input.addEventListener('change', remember);
+  }
+  document.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.key;
+    update({ [k]: state[k] + Number(b.dataset.step) }, true);
+  }));
+  addEventListener('hashchange', () => update(readScenario()));
+
+  byId('copy').addEventListener('click', async () => {
+    const url = shareUrl(state);
+    const manual = byId('manual');
+    try {
+      await navigator.clipboard.writeText(url);
+      manual.hidden = true;
+      setText('status', '링크를 복사했습니다. 붙여 넣어 공유하세요.');
+    } catch {
+      manual.hidden = false;
+      manual.value = url;
+      manual.focus();
+      manual.select();
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch { /* 아래 안내로 대신한다 */ }
+      setText('status', copied ? '링크를 복사했습니다. 붙여 넣어 공유하세요.' : '자동으로 복사하지 못했습니다. 아래 링크를 직접 복사해 주세요.');
+    }
+  });
+
+  byId('save').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    if (button.getAttribute('aria-busy') === 'true') return;
+    button.setAttribute('aria-busy', 'true');
+    try {
+      await downloadCard({ ...state });
+      setText('status', '결과 이미지를 저장했습니다.');
+    } catch {
+      setText('status', '이미지를 저장하지 못했습니다. 다시 눌러 주세요.');
+    } finally {
+      button.removeAttribute('aria-busy');
+    }
+  });
+
+  new ResizeObserver(draw).observe(chart);
+  update(state);
+})();
+
+</script>
+</body>
+</html>

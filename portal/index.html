@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PQC Lab · 양자내성암호 전환 도구 모음</title>
+<meta name="description" content="암호 전환의 원리를 이해하고, 코드 속 암호를 찾고, 전환 시작 시점을 계산하는 도구 모음">
+<meta property="og:title" content="PQC Lab · 양자내성암호 전환 도구 모음">
+<meta property="og:description" content="암호 전환의 원리를 이해하고, 코드 속 암호를 찾고, 전환 시작 시점을 계산하는 도구 모음">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gsuhwan34-beep.github.io/pqc-lab/portal/">
+<meta name="theme-color" content="#f7f8fa">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2211%22%20fill%3D%22%23083f41%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23b7f4d3%22%20stroke-width%3D%223%22%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2218%22%20r%3D%2210%22%2F%3E%3Cpath%20d%3D%22M18%2018l13%2013m-4-4%204-4%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+<style>
+/*
+ * 5번 포털(apps/hub)의 디자인을 잇는다.
+ * 밝은 회색 바탕, 흰 카드, 청록 강조. 색은 카드 위쪽 그림판에만 넓게 쓴다.
+ */
+:root {
+  color-scheme: light;
+  --bg: #f7f8fa;
+  --ink: #14283c;
+  --ink-2: #4c6073;
+  --line: #d6dfe5;
+  --teal: #006856;
+  --deep: #083f41;
+  --mint: #b7f4d3;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.6 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  letter-spacing: -.035em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+h1, h2, h3, p, ol, figure { margin: 0; padding: 0; }
+ol { list-style: none; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; letter-spacing: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid #007c69; outline-offset: 4px; }
+.page { width: min(1240px, 91%); margin: auto; }
+
+header { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 14px 0; border-bottom: 1px solid #cfd8de; }
+.brand { display: flex; align-items: center; gap: 10px; font: 800 22px/1 Arial, sans-serif; letter-spacing: -1px; }
+.brand svg { width: 33px; height: 33px; }
+nav { display: flex; gap: 26px; font-size: 14px; font-weight: 700; }
+nav a { padding: 8px 0; }
+nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* 첫 화면: 제목과 8번 계산기 */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 410px); gap: 28px 48px; align-items: center; padding: 30px 0 28px; }
+h1 { font-size: clamp(32px, 4.3vw, 56px); line-height: 1.2; letter-spacing: -.075em; }
+h1 span { color: #007464; }
+.hero p { max-width: 35em; margin-top: 14px; font-size: 17px; color: var(--ink-2); }
+.quick { display: block; padding: 20px 22px 16px; border-radius: 19px; background: var(--deep); color: #fff; transition: transform .2s, box-shadow .2s; }
+.quick:hover { transform: translateY(-4px); box-shadow: 0 12px 26px #0c3c3e33; }
+.quick strong { font-size: 20px; line-height: 1.35; letter-spacing: -.055em; }
+.bars { display: grid; gap: 5px; margin: 13px 0 14px; }
+.row { display: flex; gap: 3px; }
+.row i { padding: 5px 10px; border-radius: 6px; font-size: 13px; font-style: normal; font-weight: 700; line-height: 1.4; color: #0b3436; white-space: nowrap; }
+.keep { flex: 0 0 60%; background: var(--mint); }
+.move { flex: 1; background: #f7df60; }
+.threat { flex: 0 0 76%; background: #dbe6ff; }
+.cta { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid #ffffff2e; font-size: 15px; font-weight: 700; color: var(--mint); }
+.cta b, .action b, .links b { font-size: 21px; line-height: 1; transition: transform .2s; }
+.quick:hover b, .cards a:hover b, .links a:hover b { transform: translateX(4px); }
+
+/* 분류 */
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 15px; }
+h2 { font-size: 23px; line-height: 1.35; letter-spacing: -.055em; }
+.filter { display: flex; flex-wrap: wrap; gap: 6px; }
+.filter button { min-height: 40px; padding: 5px 16px; border: 1px solid #c4cfd6; border-radius: 20px; background: #fff; font-size: 14px; font-weight: 700; transition: background-color .15s, border-color .15s; }
+.filter button:hover { border-color: var(--deep); }
+.filter button[aria-pressed='true'] { background: var(--deep); border-color: var(--deep); color: #fff; }
+.count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* 도구 카드 */
+#tools, #guide { scroll-margin-top: 20px; }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.cards li { display: flex; min-width: 0; }
+.cards a { display: flex; flex-direction: column; width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 19px; background: #fff; overflow: hidden; transition: transform .2s, box-shadow .2s; }
+.cards a:hover { transform: translateY(-4px); box-shadow: 0 10px 24px #15304318; }
+figure { padding: 13px 18px 10px; background: var(--panel); color: var(--on); }
+figure small { display: flex; align-items: center; justify-content: space-between; min-height: 22px; font-size: 13px; font-weight: 700; line-height: 1.4; letter-spacing: -.02em; white-space: nowrap; }
+figure small b { font: 700 14px/1 Consolas, monospace; letter-spacing: .04em; }
+figure svg { display: block; width: 100%; height: 106px; margin: 2px auto 0; }
+.desc { display: flex; flex-direction: column; flex: 1; padding: 16px 18px 13px; }
+h3 { font-size: 18px; line-height: 1.38; letter-spacing: -.06em; }
+.desc p { margin: 6px 0 13px; font-size: 14px; line-height: 1.58; color: var(--ink-2); }
+.action { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 11px; border-top: 1px solid #e5e9ed; font-size: 14px; font-weight: 700; color: var(--teal); }
+
+/* 만들지 않은 4번 */
+.cards .memo a { border: 1.5px dashed #aab8c1; background: none; }
+.memo .action { color: var(--ink-2); border-top: 1px dashed #c3ced5; }
+.memo .state { padding: 1px 9px; border-radius: 11px; background: #a5341c; color: #fff; font-size: 12px; }
+
+/* 보는 순서 */
+#guide { margin-top: 42px; }
+.links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 14px; }
+.links a { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 16px 12px 16px 0; border-top: 1px solid #c4cfd6; font-weight: 700; }
+.links a:hover span { text-decoration: underline; text-underline-offset: 4px; }
+.links small { display: block; margin-top: 3px; font-size: 13px; font-weight: 400; color: var(--ink-2); }
+.links b { color: var(--teal); }
+
+footer { margin: 28px 0 25px; padding-top: 16px; border-top: 1px solid #d2dce4; font-size: 13px; color: var(--ink-2); }
+.noscript { padding: 24px 0; }
+
+@media (max-width: 1080px) {
+  .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 350px); gap: 28px; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 800px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 26px 0 28px; }
+  .head { flex-direction: column; align-items: stretch; }
+  .links { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .links a { padding: 13px 4px 13px 0; }
+}
+/* 휴대폰: 그림을 왼쪽에 둔 가로 카드 */
+@media (max-width: 600px) {
+  header { padding: 11px 0; }
+  .brand { font-size: 19px; }
+  .brand svg { width: 27px; height: 27px; }
+  nav { gap: 18px; font-size: 13px; }
+  .hero { gap: 16px; padding: 20px 0 24px; }
+  .hero p { margin-top: 9px; font-size: 15px; }
+  .quick { padding: 15px 17px 12px; }
+  .quick strong { font-size: 18px; }
+  .bars { margin: 9px 0 11px; }
+  .row i { padding: 3px 9px; font-size: 12px; }
+  .cta { padding-top: 9px; font-size: 14px; }
+  h2 { font-size: 21px; }
+  .filter { gap: 5px; padding: 5px 0; }
+  .filter button { flex: 1 0 auto; min-height: 44px; padding: 5px clamp(6px, 1.8vw, 10px); font-size: 13px; border-radius: 22px; }
+  .head { gap: 6px; margin-bottom: 9px; }
+  .cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .cards a { flex-direction: row; border-radius: 16px; }
+  figure { display: flex; flex-direction: column; flex: 0 0 122px; padding: 9px 9px 10px; }
+  figure small { font-size: 12px; }
+  figure small b { font-size: 13px; }
+  figure svg { height: 70px; margin: auto 0; }
+  .memo .state { padding: 1px 7px; }
+  .desc { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 3px 8px; padding: 12px 13px; }
+  h3 { font-size: 16.5px; }
+  .desc p { grid-area: 2 / 1 / auto / span 2; margin: 0; font-size: 13.5px; line-height: 1.5; }
+  .action { grid-area: 1 / 2; margin: 0; padding: 0; border: 0 !important; }
+  .action span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .action b { font-size: 18px; }
+  #guide { margin-top: 32px; }
+}
+@media (max-width: 374px) {
+  .filter button { flex: 1 0 29%; }
+  figure { flex-basis: 100px; padding-inline: 6px; }
+  figure small { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; }
+}
+
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#083f41"/><g fill="none" stroke="#b7f4d3" stroke-width="3"><circle cx="18" cy="18" r="10"/><path d="M18 18l13 13m-4-4 4-4"/></g></svg>PQC Lab</div>
+  <nav aria-label="바로가기"><a href="#tools">도구 모음</a><a href="#guide">보는 순서</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <div>
+      <h1>양자내성암호 전환,<br><span>어디부터</span> 살펴볼까요?</h1>
+      <p>암호 전환의 원리를 이해하고, 코드 속 암호를 찾고, 언제 시작할지 계산해 보세요. 모두 브라우저에서 바로 열립니다.</p>
+    </div>
+    <a class="quick" data-tool="8" href="https://gsuhwan34-beep.github.io/pqc-lab/hndl/">
+      <strong>암호 전환, 언제 시작해야 할까요?</strong>
+      <span class="bars" aria-hidden="true">
+        <span class="row"><i class="keep">비밀 유지 기간</i><i class="move">전환 기간</i></span>
+        <span class="row"><i class="threat">양자 해독까지 남은 시간</i></span>
+      </span>
+      <span class="cta">새 HNDL 계산기로 확인하기 <b aria-hidden="true">→</b></span>
+    </a>
+  </section>
+
+  <section id="tools" aria-labelledby="tools-title">
+    <div class="head"><h2 id="tools-title">도구 모음</h2><div class="filter" id="filter" role="group" aria-label="분류 선택" hidden></div></div>
+    <p class="count" id="count" role="status"></p>
+    <ol class="cards" id="cards"></ol>
+    <noscript><p class="noscript">도구 목록을 보려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
+  </section>
+
+  <section id="guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">처음이라면 이 순서로 보세요</h2>
+    <ol class="links">
+      <li><a data-tool="2" href="https://gsuhwan34-beep.github.io/pqc-lab/stamp-swap/"><span>도장 비유로 원리 이해하기<small>2번 · 암호를 쉽게 교체하는 구조</small></span><b aria-hidden="true">→</b></a></li>
+      <li><a data-tool="6" href="https://gsuhwan34-beep.github.io/pqc-lab/tool-5/pqc-scout/"><span>코드 속 암호 찾기<small>6번 · 예제 코드로 바로 검사</small></span><b aria-hidden="true">→</b></a></li>
+      <li><a data-tool="8" href="https://gsuhwan34-beep.github.io/pqc-lab/hndl/"><span>전환 시작 시점 계산하기<small>8번 · 기간 세 가지만 입력</small></span><b aria-hidden="true">→</b></a></li>
+    </ol>
+  </section>
+</main>
+<footer>교육·예비 점검용 프로토타입입니다. 점검 결과만으로 실제 운영 환경의 안전성을 판단할 수 없습니다.</footer>
+</div>
+<script type="module">
+const { TOOLS } = (() => {
+const root = 'https://gsuhwan34-beep.github.io/pqc-lab/'
+
+const TOOLS = [
+  {
+    id: 1,
+    title: '암호 전환 시뮬레이터',
+    description: '암호를 한 번에 교체할 때와 다음 교체까지 미리 준비할 때의 차이를 단계별로 살펴봅니다.',
+    href: root,
+    category: '전환 이해',
+    status: 'live',
+  },
+  {
+    id: 2,
+    title: '크립토 어질리티, 도장에 비유하면',
+    description: '새 도장으로 바꾸는 과정을 보며 암호를 쉽게 교체할 수 있는 구조를 이해합니다.',
+    href: root + 'stamp-swap/',
+    category: '전환 이해',
+    status: 'live',
+  },
+  {
+    id: 3,
+    title: '나라별 양자컴퓨터 대비 지도',
+    description: '세계지도에서 두 나라를 골라 웹사이트와 기기별 양자내성암호 도입 현황을 비교합니다.',
+    href: root + 'pqc-map/',
+    category: '도입 현황',
+    status: 'live',
+  },
+  {
+    id: 4,
+    title: 'TEE 기반 소스코드 PQC 진단',
+    description: '외부에 코드를 올려 진단하는 도구의 개발을 보류한 이유와 대안을 정리한 검토 메모입니다.',
+    href: root + 'tee-pqc-review/',
+    category: '진단 도구',
+    status: 'memo',
+  },
+  {
+    id: 5,
+    title: 'PQC 진단 도구 마켓 워치',
+    description: '국내외 진단 도구의 기능을 비교하고 주요 소식과 근거 자료를 확인합니다.',
+    href: root + 'tool-5/diag-radar/',
+    category: '진단 도구',
+    status: 'live',
+  },
+  {
+    id: 6,
+    title: 'PQC-Scout',
+    description: '브라우저 안에서 코드와 설정 파일의 암호 사용 흔적을 찾고 암호 자산 목록(CBOM)을 점검합니다.',
+    href: root + 'tool-5/pqc-scout/',
+    category: '진단 도구',
+    status: 'live',
+  },
+  {
+    id: 7,
+    title: 'TSA 장기 무결성 랩',
+    description: '전자문서의 타임스탬프를 언제 갱신할지, 토큰을 보관할 공간은 얼마나 필요한지 비교합니다.',
+    href: root + 'tool-5/tsa-lab/',
+    category: '전환 계획',
+    status: 'live',
+  },
+  {
+    id: 8,
+    title: 'HNDL 계산기',
+    description: '기밀 유지 기간과 전환에 걸리는 시간, 양자 위협 시점을 가정해 전환을 언제 시작할지 계산합니다.',
+    href: globalThis.location?.protocol === 'file:' ? '../hndl/index.html' : root + 'hndl/',
+    category: '전환 계획',
+    status: 'live',
+  },
+]
+
+return { TOOLS }
+})();
+
+
+// 빌드가 logic.js와 한 파일로 합치므로 화면 코드의 이름은 모두 이 함수 안에 둔다.
+(() => {
+  const byId = (id) => document.getElementById(id);
+
+  // 도구별 그림판. panel은 바탕, on은 글자색. 5~7번 그림은 apps/hub에서 가져왔다.
+  const ART = {
+    // 새 암호 모듈로 갈아 끼우는 프로그램
+    1: { panel: '#bdebd7', on: '#0a3a3b', svg: `<g fill="none" stroke="#0a3a3b" stroke-width="2.5" stroke-linejoin="round">
+      <path fill="#f4fffa" d="M58 18h84a10 10 0 0 1 10 10v18h-42v44h42v22a10 10 0 0 1-10 10H58a10 10 0 0 1-10-10V28a10 10 0 0 1 10-10z"/>
+      <path d="M63 34h56M63 59h30M63 77h22M63 106h68" stroke-width="5" stroke-linecap="round" opacity=".4"/>
+      <rect x="172" y="46" width="62" height="44" rx="7" fill="#0a3a3b"/>
+      <g stroke="#f7df60" stroke-width="3.5" stroke-linecap="round"><circle cx="190" cy="68" r="7"/><path d="M197 68h24m-1 0v7m-9-7v5"/></g>
+      <path d="M162 68h-38m10-10-10 10 10 10" stroke-width="3.5" stroke-linecap="round"/>
+      <rect x="172" y="102" width="62" height="20" rx="6" stroke-dasharray="5 4" opacity=".7"/></g>` },
+    // 도장과 종이에 찍힌 자국
+    2: { panel: '#ffcdbd', on: '#55200f', svg: `<g fill="none" stroke="#55200f" stroke-width="2.5" stroke-linejoin="round">
+      <rect x="46" y="58" width="188" height="68" rx="7" fill="#fffaf7"/>
+      <path d="M62 78h36M62 92h46M62 106h26" stroke-width="5" stroke-linecap="round" opacity=".3"/>
+      <g stroke="#cf3d20" stroke-width="3.5" stroke-linecap="round"><rect x="178" y="72" width="40" height="40" rx="7"/><path d="M188 83h20m-10 0v18m-10 0h20m-20-9h20"/></g>
+      <g transform="rotate(-13 142 92)"><path fill="#7a3019" d="M132 82V63c-13-9-12-43 10-43s23 34 10 43v19z"/><rect x="118" y="80" width="48" height="13" rx="4" fill="#fffaf7"/><rect x="121" y="93" width="42" height="8" rx="2" fill="#cf3d20"/><path d="M136 32c-5 5-5 14-2 20" stroke="#ffcdbd" stroke-linecap="round"/></g></g>` },
+    // 두 나라를 골라 비교하는 지구본
+    3: { panel: '#16375f', on: '#d5e8ff', svg: `<g fill="none" stroke="#a9d0ff" stroke-width="2.5">
+      <circle cx="140" cy="71" r="53" fill="#24548a"/>
+      <path d="M87 71h106M95 44h90M95 98h90M140 18c-31 30-31 76 0 106M140 18c31 30 31 76 0 106M140 18v106" opacity=".65"/>
+      <g stroke-width="6" stroke-linecap="round"><path d="M46 42h32" stroke="#f7df60"/><path d="M46 56h19" stroke="#f7df60" opacity=".5"/><path d="M203 84h33" stroke="#8ff0c4"/><path d="M203 98h14" stroke="#8ff0c4" opacity=".5"/></g>
+      <g stroke="#102a49"><path fill="#f7df60" d="M114 74c-6-11-15-17-15-28a15 15 0 0 1 30 0c0 11-9 17-15 28z"/><path fill="#8ff0c4" d="M168 111c-6-11-15-17-15-28a15 15 0 0 1 30 0c0 11-9 17-15 28z"/></g>
+      <g fill="#102a49" stroke="none"><circle cx="114" cy="46" r="5"/><circle cx="168" cy="83" r="5"/></g></g>` },
+    // 보류 도장이 찍힌 검토 메모
+    4: { panel: '#e3e9ed', on: '#43576a', svg: `<g fill="none" stroke="#53687a" stroke-width="2.5" stroke-linejoin="round">
+      <g transform="rotate(-3 140 72)"><path fill="#fff" d="M84 16h112v86l-22 22H84z"/><path fill="#cfd9df" d="M196 102h-22v22z"/>
+      <rect x="99" y="33" width="28" height="28" rx="4"/><path d="M107 33v-6m12 6v-6m-12 40v-6m12 6v-6M99 41h-6m6 12h-6m40-12h-6m6 12h-6"/><rect x="108" y="42" width="10" height="10" rx="1"/>
+      <path d="M145 36h36M145 48h28M145 60h34M100 80h32M100 94h22" stroke-width="4.5" stroke-linecap="round" opacity=".35"/></g>
+      <g transform="rotate(-10 172 92)"><rect x="138" y="74" width="70" height="37" rx="6" fill="#fff" stroke="#b63a20" stroke-width="3.5"/><text x="173" y="101" text-anchor="middle" font-size="24" font-weight="800" fill="#b63a20" stroke="none">보류</text></g></g>` },
+    5: { panel: '#fae47b', on: '#192b3c', svg: `<g stroke="#152d40" stroke-width="2.5" fill="none">
+      <path d="M49 115h190M53 25h66M53 34h39"/><path fill="#fff8ce" d="M58 78h27v37H58zM104 57h27v58h-27zM150 69h27v46h-27z"/><path fill="#18354b" d="M196 33h27v82h-27z"/>
+      <path d="m71 63 46-18 46 11 46-36"/><g fill="#f7df60"><circle cx="71" cy="63" r="4"/><circle cx="117" cy="45" r="4"/><circle cx="163" cy="56" r="4"/><circle cx="209" cy="20" r="4"/></g></g>` },
+    6: { panel: '#103e41', on: '#c8f7e4', svg: `<g stroke="#baf6d8" stroke-width="2" fill="none"><rect x="48" y="16" width="168" height="106" rx="9"/><path d="M48 37h168M61 27h4m6 0h4m6 0h4"/><path d="M72 54h38m9 0h44M85 69h73M85 84h50M72 99h72" stroke-width="5" opacity=".55"/><circle cx="176" cy="77" r="36" fill="#103e41" stroke-width="4"/><path d="m202 103 23 23" stroke-width="9" stroke-linecap="round"/><path d="m165 67-10 10 10 10m22-20 10 10-10 10m-7-26-8 32" stroke-width="3" stroke="#f7e37d"/></g>` },
+    7: { panel: '#dbe6ff', on: '#244479', svg: `<g stroke="#244479" stroke-width="2.5" fill="none"><path d="M73 15h76l24 24v85H73z" fill="#f7faff"/><path d="M149 15v24h24M91 42h39M91 57h57M91 72h45M91 96h37"/><circle cx="177" cy="83" r="41" fill="#294d88"/><circle cx="177" cy="83" r="32" stroke="#dbe6ff" stroke-dasharray="2 6.377"/><path d="M177 61v22l16 10" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="177" cy="83" r="3" fill="#fff" stroke="#fff"/></g>` },
+    // 봉인된 봉투와 조절하는 기간 세 가지
+    8: { panel: '#2b50c4', on: '#e6edff', svg: `<g fill="none" stroke="#132a78" stroke-width="2.5" stroke-linejoin="round">
+      <rect x="44" y="30" width="112" height="82" rx="8" fill="#f3f6ff"/><path d="m47 108 38-37m68 37-38-37"/><path fill="#d3deff" d="M47 33c2-2 4-3 6-3h94c2 0 4 1 6 3l-47 45c-4 4-8 4-12 0z"/>
+      <circle cx="100" cy="76" r="18" fill="#f7df60"/><path d="M93 75v-5a7 7 0 0 1 14 0v5" stroke-width="3"/><rect x="90" y="74" width="20" height="14" rx="3" fill="#132a78" stroke="none"/>
+      <g stroke-width="5" stroke-linecap="round"><path d="M176 44h60M176 71h60M176 98h60" stroke="#7f9bf0"/><path d="M176 44h42" stroke="#b7f4d3"/><path d="M176 71h18" stroke="#f7df60"/><path d="M176 98h32" stroke="#ffb7a2"/></g>
+      <g><circle cx="218" cy="44" r="8" fill="#b7f4d3"/><circle cx="194" cy="71" r="8" fill="#f7df60"/><circle cx="208" cy="98" r="8" fill="#ffb7a2"/></g></g>` },
+  };
+
+  function make(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  /* ---------- 카드 ---------- */
+  const cards = TOOLS.map((tool) => {
+    const memo = tool.status === 'memo';
+    const art = ART[tool.id] || ART[1];
+    const item = make('li', memo ? 'memo' : '');
+    const link = make('a');
+    link.href = tool.href;
+
+    const figure = make('figure');
+    figure.style.setProperty('--panel', art.panel);
+    figure.style.setProperty('--on', art.on);
+    const label = make('small');
+    label.append(make('b', '', String(tool.id).padStart(2, '0')), make('span', memo ? 'state' : '', memo ? '제작 보류' : tool.category));
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '38 8 204 126');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = art.svg;
+    figure.append(label, svg);
+
+    const desc = make('div', 'desc');
+    const action = make('div', 'action');
+    const arrow = make('b', '', '→');
+    arrow.setAttribute('aria-hidden', 'true');
+    action.append(make('span', '', memo ? '검토 메모 읽기' : '도구 열기'), arrow);
+    desc.append(make('h3', '', tool.title), make('p', '', tool.description), action);
+
+    link.append(figure, desc);
+    item.append(link);
+    byId('cards').append(item);
+    return { item, tool };
+  });
+
+  // 본문에 적어 둔 바로가기도 목록과 같은 주소를 쓴다.
+  for (const link of document.querySelectorAll('a[data-tool]')) {
+    const tool = TOOLS.find((t) => String(t.id) === link.dataset.tool);
+    if (tool) link.href = tool.href;
+  }
+
+  /* ---------- 분류 ---------- */
+  const kinds = ['전체', ...new Set(TOOLS.map((t) => t.category))];
+  const buttons = kinds.map((kind, i) => {
+    const button = make('button', '', kind);
+    button.type = 'button';
+    button.setAttribute('aria-pressed', String(i === 0));
+    button.addEventListener('click', () => {
+      buttons.forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+      let shown = 0;
+      for (const { item, tool } of cards) {
+        item.hidden = i !== 0 && tool.category !== kind;
+        if (!item.hidden) shown++;
+      }
+      byId('count').textContent = `${kind} ${shown}개`;
+    });
+    return button;
+  });
+  byId('filter').append(...buttons);
+  byId('filter').hidden = false;
+})();
+
+</script>
+</body>
+</html>
