@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PQC Lab · 양자내성암호 전환 도구 모음</title>
-<meta name="description" content="암호 전환의 원리를 이해하고, 코드 속 암호를 찾고, 전환 시작 시점을 계산하는 도구 모음">
+<meta name="description" content="암호 전환의 원리를 이해하고, 코드 속 암호를 찾고, 전환에 쓸 수 있는 시간을 가늠하는 도구 모음">
 <meta property="og:title" content="PQC Lab · 양자내성암호 전환 도구 모음">
-<meta property="og:description" content="암호 전환의 원리를 이해하고, 코드 속 암호를 찾고, 전환 시작 시점을 계산하는 도구 모음">
+<meta property="og:description" content="암호 전환의 원리를 이해하고, 코드 속 암호를 찾고, 전환에 쓸 수 있는 시간을 가늠하는 도구 모음">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://gsuhwan34-beep.github.io/pqc-lab/portal/">
 <meta name="theme-color" content="#f7f8fa">
@@ -52,23 +52,12 @@ nav { display: flex; gap: 26px; font-size: 14px; font-weight: 700; }
 nav a { padding: 8px 0; }
 nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-/* 첫 화면: 제목과 8번 계산기 */
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 410px); gap: 28px 48px; align-items: center; padding: 30px 0 28px; }
+.hero { padding: 42px 0 32px; }
 h1 { font-size: clamp(32px, 4.3vw, 56px); line-height: 1.2; letter-spacing: -.075em; }
 h1 span { color: #007464; }
-.hero p { max-width: 35em; margin-top: 14px; font-size: 17px; color: var(--ink-2); }
-.quick { display: block; padding: 20px 22px 16px; border-radius: 19px; background: var(--deep); color: #fff; transition: transform .2s, box-shadow .2s; }
-.quick:hover { transform: translateY(-4px); box-shadow: 0 12px 26px #0c3c3e33; }
-.quick strong { font-size: 20px; line-height: 1.35; letter-spacing: -.055em; }
-.bars { display: grid; gap: 5px; margin: 13px 0 14px; }
-.row { display: flex; gap: 3px; }
-.row i { padding: 5px 10px; border-radius: 6px; font-size: 13px; font-style: normal; font-weight: 700; line-height: 1.4; color: #0b3436; white-space: nowrap; }
-.keep { flex: 0 0 60%; background: var(--mint); }
-.move { flex: 1; background: #f7df60; }
-.threat { flex: 0 0 76%; background: #dbe6ff; }
-.cta { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid #ffffff2e; font-size: 15px; font-weight: 700; color: var(--mint); }
-.cta b, .action b, .links b { font-size: 21px; line-height: 1; transition: transform .2s; }
-.quick:hover b, .cards a:hover b, .links a:hover b { transform: translateX(4px); }
+.hero p { margin-top: 15px; font-size: 18px; color: var(--ink-2); text-wrap: pretty; }
+.action b, .links b { font-size: 21px; line-height: 1; transition: transform .2s; }
+.cards a:hover b, .links a:hover b { transform: translateX(4px); }
 
 /* 분류 */
 .head { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 15px; }
@@ -111,11 +100,10 @@ footer { margin: 28px 0 25px; padding-top: 16px; border-top: 1px solid #d2dce4; 
 .noscript { padding: 24px 0; }
 
 @media (max-width: 1080px) {
-  .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 350px); gap: 28px; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 800px) {
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 26px 0 28px; }
+  .hero { padding: 32px 0 28px; }
   .head { flex-direction: column; align-items: stretch; }
   .links { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .links a { padding: 13px 4px 13px 0; }
@@ -126,13 +114,8 @@ footer { margin: 28px 0 25px; padding-top: 16px; border-top: 1px solid #d2dce4; 
   .brand { font-size: 19px; }
   .brand svg { width: 27px; height: 27px; }
   nav { gap: 18px; font-size: 13px; }
-  .hero { gap: 16px; padding: 20px 0 24px; }
-  .hero p { margin-top: 9px; font-size: 15px; }
-  .quick { padding: 15px 17px 12px; }
-  .quick strong { font-size: 18px; }
-  .bars { margin: 9px 0 11px; }
-  .row i { padding: 3px 9px; font-size: 12px; }
-  .cta { padding-top: 9px; font-size: 14px; }
+  .hero { padding: 24px 0 26px; }
+  .hero p { margin-top: 10px; font-size: 16px; }
   h2 { font-size: 21px; }
   .filter { gap: 5px; padding: 5px 0; }
   .filter button { flex: 1 0 auto; min-height: 44px; padding: 5px clamp(6px, 1.8vw, 10px); font-size: 13px; border-radius: 22px; }
@@ -172,18 +155,8 @@ footer { margin: 28px 0 25px; padding-top: 16px; border-top: 1px solid #d2dce4; 
 </header>
 <main>
   <section class="hero">
-    <div>
-      <h1>양자내성암호 전환,<br><span>어디부터</span> 살펴볼까요?</h1>
-      <p>암호 전환의 원리를 이해하고, 코드 속 암호를 찾고, 언제 시작할지 계산해 보세요. 모두 브라우저에서 바로 열립니다.</p>
-    </div>
-    <a class="quick" data-tool="8" href="https://gsuhwan34-beep.github.io/pqc-lab/hndl/">
-      <strong>암호 전환, 언제 시작해야 할까요?</strong>
-      <span class="bars" aria-hidden="true">
-        <span class="row"><i class="keep">비밀 유지 기간</i><i class="move">전환 기간</i></span>
-        <span class="row"><i class="threat">양자 해독까지 남은 시간</i></span>
-      </span>
-      <span class="cta">새 HNDL 계산기로 확인하기 <b aria-hidden="true">→</b></span>
-    </a>
+    <h1>양자내성암호 전환,<br><span>어디부터</span> 살펴볼까요?</h1>
+    <p>암호 전환의 원리를 이해하고, 코드 속 암호를 찾고, 전환에 쓸 수 있는 시간을 가늠해 보세요.</p>
   </section>
 
   <section id="tools" aria-labelledby="tools-title">
@@ -198,7 +171,7 @@ footer { margin: 28px 0 25px; padding-top: 16px; border-top: 1px solid #d2dce4; 
     <ol class="links">
       <li><a data-tool="2" href="https://gsuhwan34-beep.github.io/pqc-lab/stamp-swap/"><span>도장 비유로 원리 이해하기<small>2번 · 암호를 쉽게 교체하는 구조</small></span><b aria-hidden="true">→</b></a></li>
       <li><a data-tool="6" href="https://gsuhwan34-beep.github.io/pqc-lab/tool-5/pqc-scout/"><span>코드 속 암호 찾기<small>6번 · 예제 코드로 바로 검사</small></span><b aria-hidden="true">→</b></a></li>
-      <li><a data-tool="8" href="https://gsuhwan34-beep.github.io/pqc-lab/hndl/"><span>전환 시작 시점 계산하기<small>8번 · 기간 세 가지만 입력</small></span><b aria-hidden="true">→</b></a></li>
+      <li><a data-tool="8" href="https://gsuhwan34-beep.github.io/pqc-lab/hndl/"><span>전환에 남은 시간 계산하기<small>8번 · 숫자 두 개만 입력</small></span><b aria-hidden="true">→</b></a></li>
     </ol>
   </section>
 </main>
@@ -268,7 +241,7 @@ const TOOLS = [
   {
     id: 8,
     title: 'HNDL 계산기',
-    description: '기밀 유지 기간과 전환에 걸리는 시간, 양자 위협 시점을 가정해 전환을 언제 시작할지 계산합니다.',
+    description: '비밀 유지 기간과 양자 해독 시점을 가정하면 암호 전환을 끝내기까지 남은 시간을 보여 줍니다.',
     href: globalThis.location?.protocol === 'file:' ? '../hndl/index.html' : root + 'hndl/',
     category: '전환 계획',
     status: 'live',
@@ -317,12 +290,12 @@ return { TOOLS }
       <path d="m71 63 46-18 46 11 46-36"/><g fill="#f7df60"><circle cx="71" cy="63" r="4"/><circle cx="117" cy="45" r="4"/><circle cx="163" cy="56" r="4"/><circle cx="209" cy="20" r="4"/></g></g>` },
     6: { panel: '#103e41', on: '#c8f7e4', svg: `<g stroke="#baf6d8" stroke-width="2" fill="none"><rect x="48" y="16" width="168" height="106" rx="9"/><path d="M48 37h168M61 27h4m6 0h4m6 0h4"/><path d="M72 54h38m9 0h44M85 69h73M85 84h50M72 99h72" stroke-width="5" opacity=".55"/><circle cx="176" cy="77" r="36" fill="#103e41" stroke-width="4"/><path d="m202 103 23 23" stroke-width="9" stroke-linecap="round"/><path d="m165 67-10 10 10 10m22-20 10 10-10 10m-7-26-8 32" stroke-width="3" stroke="#f7e37d"/></g>` },
     7: { panel: '#dbe6ff', on: '#244479', svg: `<g stroke="#244479" stroke-width="2.5" fill="none"><path d="M73 15h76l24 24v85H73z" fill="#f7faff"/><path d="M149 15v24h24M91 42h39M91 57h57M91 72h45M91 96h37"/><circle cx="177" cy="83" r="41" fill="#294d88"/><circle cx="177" cy="83" r="32" stroke="#dbe6ff" stroke-dasharray="2 6.377"/><path d="M177 61v22l16 10" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="177" cy="83" r="3" fill="#fff" stroke="#fff"/></g>` },
-    // 봉인된 봉투와 조절하는 기간 세 가지
+    // 봉인된 봉투와 조절하는 숫자 두 개
     8: { panel: '#2b50c4', on: '#e6edff', svg: `<g fill="none" stroke="#132a78" stroke-width="2.5" stroke-linejoin="round">
       <rect x="44" y="30" width="112" height="82" rx="8" fill="#f3f6ff"/><path d="m47 108 38-37m68 37-38-37"/><path fill="#d3deff" d="M47 33c2-2 4-3 6-3h94c2 0 4 1 6 3l-47 45c-4 4-8 4-12 0z"/>
       <circle cx="100" cy="76" r="18" fill="#f7df60"/><path d="M93 75v-5a7 7 0 0 1 14 0v5" stroke-width="3"/><rect x="90" y="74" width="20" height="14" rx="3" fill="#132a78" stroke="none"/>
-      <g stroke-width="5" stroke-linecap="round"><path d="M176 44h60M176 71h60M176 98h60" stroke="#7f9bf0"/><path d="M176 44h42" stroke="#b7f4d3"/><path d="M176 71h18" stroke="#f7df60"/><path d="M176 98h32" stroke="#ffb7a2"/></g>
-      <g><circle cx="218" cy="44" r="8" fill="#b7f4d3"/><circle cx="194" cy="71" r="8" fill="#f7df60"/><circle cx="208" cy="98" r="8" fill="#ffb7a2"/></g></g>` },
+      <g stroke-width="5" stroke-linecap="round"><path d="M176 54h60M176 88h60" stroke="#7f9bf0"/><path d="M176 54h20" stroke="#b7f4d3"/><path d="M176 88h40" stroke="#ffb7a2"/></g>
+      <g><circle cx="196" cy="54" r="9" fill="#b7f4d3"/><circle cx="216" cy="88" r="9" fill="#ffb7a2"/></g></g>` },
   };
 
   function make(tag, className, text) {
