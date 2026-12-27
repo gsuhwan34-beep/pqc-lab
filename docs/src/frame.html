@@ -1,0 +1,23 @@
+<!doctype html>
+<!--
+  도구 화면을 포털 카드처럼 감싸는 틀. 카드는 600×450, 안쪽 화면 자리는 572×390.
+  README에서 그림끼리 붙지 않게 카드 아래에 투명한 여백 30을 둔다. (GitHub는 여백 속성을 지운다)
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: transparent; }
+#out { padding-bottom: 30px; }
+#card { width: 600px; height: 450px; padding: 0 14px; border-radius: 22px; background: var(--panel); color: var(--on); font: 700 18px/1 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif; letter-spacing: -.02em; }
+#card.square { border-radius: 0; }
+#top { display: flex; align-items: center; justify-content: space-between; height: 46px; padding: 0 6px; }
+#num { font: 700 20px/1 Consolas, monospace; letter-spacing: .04em; }
+#kind.memo { padding: 5px 12px; border-radius: 14px; background: #a5341c; color: #fff; font-size: 16px; }
+#shot { display: block; width: 572px; height: 390px; border-radius: 12px; }
+</style>
+</head>
+<body><div id="out"><div id="card"><div id="top"><span id="num"></span><span id="kind"></span></div><img id="shot" alt=""></div></div></body>
+</html>

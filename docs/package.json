@@ -1,0 +1,11 @@
+{
+  "name": "pqc-lab-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "images": "node make-images.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}
