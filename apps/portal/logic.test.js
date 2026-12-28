@@ -15,7 +15,7 @@ test('the public catalog preserves the eight destinations and identifies the def
     assert.match(tool.category, /[가-힣]/)
     assert.ok(tool.title.trim() && tool.description.trim())
   }
-  assert.match(TOOLS[3].description, /보류/)
+  assert.match(TOOLS[3].description, /비교/)
 })
 
 test('only a file URL switches the eighth item to the sibling calculator', async t => {

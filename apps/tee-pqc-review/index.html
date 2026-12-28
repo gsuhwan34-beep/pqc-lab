@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>App #4 검토 결과 · TEE 기반 소스코드 PQC 진단 도구 보류</title>
+<meta name="description" content="외부 TEE 업로드 방식과 로컬·오픈소스 CBOM 방식의 데이터 이동, 신뢰 경계, 운영 부담을 비교한 PQC 진단 아키텍처 검토 노트">
+<title>TEE 기반 소스코드 PQC 진단 방식 비교 · 기술 검토</title>
 <style>
   * { box-sizing: border-box; }
   html, body {
@@ -287,43 +288,43 @@
   <header>
     <div class="meta-row">
       <div class="meta-left">
-        <span class="kicker">PQC 전환 컨설팅 · 사전 체험 도구 검토 메모</span>
+        <span class="kicker">PQC 진단 아키텍처 · 방식 비교 노트</span>
         <span class="dot">·</span>
         <span class="date">2026.12.23</span>
       </div>
-      <span class="status-pill"><span class="status-dot"></span>App #4 · 검토 후 보류 판정</span>
+      <span class="status-pill"><span class="status-dot"></span>기술 비교 · 로컬 방식 채택</span>
     </div>
-    <h1>TEE 기반 소스코드 PQC 진단 도구 검토 결과</h1>
-    <p class="lead">PQC 전환 컨설팅의 사전 체험 도구 후보 중 ‘TEE 환경에 고객사 소스코드를 올려 진단하는 도구(4번)’의 실효성을 검토하고, 제작을 보류하기로 정리한 자료입니다.</p>
+    <h1>TEE 기반 소스코드 PQC 진단 방식 검토</h1>
+    <p class="lead">양자내성암호(PQC) 전환을 위한 소스코드 진단 방식 중 ‘외부 TEE 서버에 소스코드를 올려 분석하는 구조’와 ‘로컬·오픈소스 CBOM 분석 구조’의 장단점을 비교·정리한 기술 검토 노트입니다.</p>
   </header>
 
   <section class="summary-box" aria-label="핵심 결론">
     <span class="summary-label">결론</span>
-    <p class="summary-text"><strong>TEE 기반 소스코드 PQC 진단 도구는 검토 후 제작 보류(폐지)로 결정합니다.</strong></p>
+    <p class="summary-text"><strong>소스코드 PQC 진단 프로토타입은 외부 TEE 업로드 대신 로컬·비전송 방식(PQC-Scout 등)으로 구현하는 편이 실용적입니다.</strong></p>
     <span class="summary-label">요지</span>
-    <p class="summary-text">TEE가 기술적으로 기밀성을 보장하더라도, <strong>PQ-Proof 같은 투명한 오픈소스 오프라인 도구와 비교하면 외부 업로드에 대한 심리적·절차적 거부감이 클 수밖에 없습니다.</strong> 차라리 <strong>로컬·비전송 기반의 가벼운 CBOM 진단 도구</strong>나 <strong>크립토 어질리티 체험 도구</strong>를 만드는 편이 훨씬 현실적이고 설득력이 높습니다.</p>
+    <p class="summary-text">TEE가 하드웨어 수준에서 연산 기밀성을 보장하더라도, <strong>PQ-Proof·CBOMkit처럼 코드가 공개되고 로컬에서 실행되는 도구와 비교하면 소스코드 외부 반출 절차와 추가 신뢰 검증 부담이 큽니다.</strong> 원문이 외부로 이동하지 않는 <strong>로컬·브라우저 기반 CBOM 진단 도구</strong>와 <strong>암호 민첩성 체험 프로토타입</strong>에 집중하는 방향이 더 현실적입니다.</p>
   </section>
 
   <section>
     <div class="sec-head">
-      <h2>1. 보류 판정의 3가지 이유</h2>
-      <span class="sec-sub">PQC 진단 도구 관점의 실효성 검토</span>
+      <h2>1. 외부 TEE 업로드 방식의 3가지 제약</h2>
+      <span class="sec-sub">PQC 코드 진단 구조 관점의 기술 검토</span>
     </div>
     <div class="grid-3">
       <article class="card">
         <span class="card-num">01</span>
-        <h3 class="card-title">오픈소스 대비 높은 거부감</h3>
-        <p class="card-body">PQ-Proof·cbomkit처럼 코드가 투명하고 로컬에서 바로 도는 오픈소스 도구와 달리, 외부 TEE 서버에 소스코드를 올리는 방식은 반출 심사와 신뢰 검증 부담 때문에 고객 거부감이 큽니다.</p>
+        <h3 class="card-title">코드 반출 절차와 검증 부담</h3>
+        <p class="card-body">PQ-Proof·cbomkit처럼 코드가 투명하고 로컬에서 바로 실행되는 오픈소스 도구와 달리, 외부 TEE 서버로 소스코드를 전송하는 방식은 반출 심사와 원격증명 검증 부담이 따릅니다.</p>
       </article>
       <article class="card">
         <span class="card-num">02</span>
-        <h3 class="card-title">무료 폐쇄망 스캐너 보급</h3>
-        <p class="card-body">오픈소스 도구뿐 아니라 2026년 12월 기준 국내 보안 솔루션사(라온시큐어 등)도 폐쇄망용 무료 PQC 스캐너와 CBOM 생성 도구를 배포 중입니다. 단순 업로드 스캔으로는 차별화가 어렵습니다.</p>
+        <h3 class="card-title">오프라인 · 폐쇄망 도구의 보급</h3>
+        <p class="card-body">오픈소스 도구뿐 아니라 폐쇄망 환경에서 바로 실행 가능한 무료 PQC 스캐너와 CBOM 생성 도구가 이미 널리 보급되고 있습니다. 단순 원격 업로드 스캔만으로는 구조적 이점이 크지 않습니다.</p>
       </article>
       <article class="card">
         <span class="card-num">03</span>
-        <h3 class="card-title">투입 대비 낮은 실효성</h3>
-        <p class="card-body">암호 라이브러리·인증서 식별은 정적 규칙(또는 AI가 생성한 분석 스크립트의 내부 실행)으로 대부분 처리됩니다. 사전 체험 도구에 TEE 인프라와 운영 부담을 얹을 실익이 작습니다.</p>
+        <h3 class="card-title">정적 분석 대비 높은 인프라 부담</h3>
+        <p class="card-body">암호 라이브러리·인증서 식별은 정적 규칙이나 로컬 스크립트 실행으로 대부분 처리할 수 있습니다. 초기 진단·체험 단계에 별도 TEE 인프라와 운영 비용을 얹을 실익이 작습니다.</p>
       </article>
     </div>
   </section>
@@ -335,15 +336,15 @@
     </div>
 
     <div class="diagram-box">
-      <svg viewBox="0 0 680 166" role="img" aria-label="외부 TEE 업로드 방식과 고객사 내부망 오프라인 CBOM 실행 방식의 비교">
+      <svg viewBox="0 0 680 166" role="img" aria-label="외부 TEE 업로드 방식과 내부망·로컬 오프라인 CBOM 실행 방식의 비교">
         <!-- Left: External TEE Upload -->
         <rect x="2" y="2" width="324" height="162" rx="10" fill="none" stroke="var(--border, #d1d5db)" stroke-width="1.2"/>
-        <text x="18" y="25" font-size="12" font-weight="700" fill="var(--muted-foreground, #4b5563)">보류안 · 외부 TEE 업로드 방식</text>
+        <text x="18" y="25" font-size="12" font-weight="700" fill="var(--muted-foreground, #4b5563)">비교안 · 외부 TEE 업로드 방식</text>
         <text x="18" y="41" font-size="10.5" fill="var(--muted-foreground, #6b7280)">소스코드를 외부 격리 서버로 전송해 진단</text>
 
         <rect x="18" y="58" width="76" height="50" rx="6" fill="var(--card, #ffffff)" stroke="var(--border, #d1d5db)"/>
         <text x="56" y="80" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--foreground, #111827)">소스코드</text>
-        <text x="56" y="95" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground, #6b7280)">고객사 내부</text>
+        <text x="56" y="95" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground, #6b7280)">조직 내부</text>
 
         <line x1="94" y1="83" x2="128" y2="83" stroke="var(--warning, #d97706)" stroke-dasharray="3 2" stroke-width="1.5"/>
         <polygon points="128,79 134,83 128,87" fill="var(--warning, #d97706)"/>
@@ -352,7 +353,7 @@
         <rect x="136" y="54" width="96" height="58" rx="7" fill="var(--muted, #f3f4f6)" stroke="var(--border, #9ca3af)"/>
         <text x="184" y="77" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--foreground, #374151)">외부 TEE 서버</text>
         <text x="184" y="92" text-anchor="middle" font-size="9" fill="var(--muted-foreground, #6b7280)">원격증명 · 스캔</text>
-        <text x="184" y="104" text-anchor="middle" font-size="9" fill="var(--muted-foreground, #6b7280)">신뢰 설명 필요</text>
+        <text x="184" y="104" text-anchor="middle" font-size="9" fill="var(--muted-foreground, #6b7280)">신뢰 검증 필요</text>
 
         <line x1="232" y1="83" x2="248" y2="83" stroke="var(--muted-foreground, #9ca3af)" stroke-width="1.5"/>
         <polygon points="248,79 254,83 248,87" fill="var(--muted-foreground, #9ca3af)"/>
@@ -361,19 +362,19 @@
         <text x="283" y="80" text-anchor="middle" font-size="10" font-weight="600" fill="var(--foreground, #111827)">CBOM</text>
         <text x="283" y="95" text-anchor="middle" font-size="9" fill="var(--muted-foreground, #6b7280)">진단 결과</text>
 
-        <text x="18" y="146" font-size="10.5" font-weight="600" fill="var(--muted-foreground, #6b7280)">→ 기밀성을 설명해도 외부 반출 자체에 거부감 발생</text>
+        <text x="18" y="146" font-size="10.5" font-weight="600" fill="var(--muted-foreground, #6b7280)">→ 기밀성을 보장해도 외부 반출 절차와 검증 부담 발생</text>
 
         <!-- Right: Internal Offline / Local CBOM -->
         <rect x="354" y="2" width="324" height="162" rx="10" fill="none" stroke="var(--primary, #93c5fd)" stroke-width="1.3"/>
-        <text x="370" y="25" font-size="12" font-weight="700" fill="var(--primary, #2563eb)">권장안 · 로컬 · 오픈소스 CBOM 방식</text>
+        <text x="370" y="25" font-size="12" font-weight="700" fill="var(--primary, #2563eb)">채택안 · 로컬 · 오픈소스 CBOM 방식</text>
         <text x="370" y="41" font-size="10.5" fill="var(--muted-foreground, #6b7280)">코드 전송 없이 내부망·브라우저 로컬에서 바로 진단</text>
 
         <rect x="370" y="50" width="292" height="72" rx="8" fill="var(--muted, #f8fafc)" stroke="var(--primary, #93c5fd)" stroke-dasharray="4 3" stroke-width="1.2"/>
-        <text x="380" y="65" font-size="9.5" font-weight="600" fill="var(--primary, #2563eb)">고객사 내부망 / 로컬 환경 (외부 전송 0%)</text>
+        <text x="380" y="65" font-size="9.5" font-weight="600" fill="var(--primary, #2563eb)">내부망 / 로컬 환경 (외부 전송 0%)</text>
 
         <rect x="380" y="73" width="76" height="40" rx="6" fill="var(--card, #ffffff)" stroke="var(--border, #d1d5db)"/>
         <text x="418" y="92" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--foreground, #111827)">소스코드</text>
-        <text x="418" y="105" text-anchor="middle" font-size="9" fill="var(--muted-foreground, #6b7280)">사내 유지</text>
+        <text x="418" y="105" text-anchor="middle" font-size="9" fill="var(--muted-foreground, #6b7280)">로컬 유지</text>
 
         <line x1="456" y1="93" x2="474" y2="93" stroke="var(--muted-foreground, #9ca3af)" stroke-width="1.5"/>
         <polygon points="474,89 480,93 474,97" fill="var(--muted-foreground, #9ca3af)"/>
@@ -389,7 +390,7 @@
         <text x="625" y="92" text-anchor="middle" font-size="10" font-weight="600" fill="var(--foreground, #111827)">CBOM</text>
         <text x="625" y="105" text-anchor="middle" font-size="9" fill="var(--muted-foreground, #6b7280)">집계 결과</text>
 
-        <text x="370" y="146" font-size="10.5" font-weight="600" fill="var(--primary, #2563eb)">→ 원문 이동 자체가 없어 도입 거부감이 가장 낮음</text>
+        <text x="370" y="146" font-size="10.5" font-weight="600" fill="var(--primary, #2563eb)">→ 원문 이동 자체가 없어 보안 심사·도입 장벽이 낮음</text>
       </svg>
     </div>
 
@@ -398,30 +399,30 @@
         <thead>
           <tr>
             <th style="width:22%;">비교 항목</th>
-            <th style="width:39%;">외부 TEE 업로드 방식 (보류)</th>
+            <th style="width:39%;">외부 TEE 업로드 방식</th>
             <th style="width:39%;">로컬 · 오픈소스 CBOM 방식</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td class="col-key">소스코드 이동</td>
-            <td class="col-muted">고객사 밖 외부 서버로 전송 발생</td>
+            <td class="col-muted">외부 서버로 소스코드 전송 발생</td>
             <td class="col-strong">외부 전송 없음 (내부망·로컬에서 완료)</td>
           </tr>
           <tr>
-            <td class="col-key">고객 거부감</td>
-            <td class="col-muted">코드 반출 심사 + TEE 구조 이해·검증 부담</td>
-            <td class="col-strong">코드가 나가지 않아 실무자·보안팀 수용성 높음</td>
+            <td class="col-key">보안 심사 부담</td>
+            <td class="col-muted">코드 반출 심사 + TEE 원격증명 이해·검증 필요</td>
+            <td class="col-strong">코드가 외부로 나가지 않아 실무 적용 장벽이 낮음</td>
           </tr>
           <tr>
             <td class="col-key">추가 신뢰 대상</td>
             <td class="col-muted">클라우드 · CPU 제조사 · 운영 서버</td>
-            <td class="col-strong">최소화 (자사 환경 + 공개된 스캔 규칙)</td>
+            <td class="col-strong">최소화 (자체 환경 + 공개된 스캔 규칙)</td>
           </tr>
           <tr>
             <td class="col-key">실무 활용성</td>
             <td class="col-muted">별도 인프라 구축·유지 비용 발생</td>
-            <td class="col-strong">CLI · 브라우저 로컬 · 오픈소스로 즉시 배포 가능</td>
+            <td class="col-strong">CLI · 브라우저 로컬 · 오픈소스로 즉시 실행 가능</td>
           </tr>
         </tbody>
       </table>
@@ -430,25 +431,25 @@
 
   <section>
     <div class="sec-head">
-      <h2>3. PQC 컨설팅 사전 체험 도구의 대안 방향</h2>
-      <span class="sec-sub">거부감 없이 바로 써볼 수 있는 두 가지 축</span>
+      <h2>3. 프로토타입 설계에 반영한 두 가지 방향</h2>
+      <span class="sec-sub">원문 전송 없이 바로 체험할 수 있는 구조</span>
     </div>
     <div class="next-grid">
       <div class="next-card">
-        <div class="next-kicker">대안 1 · 투명한 진단 도구</div>
+        <div class="next-kicker">방향 1 · 비전송 진단 도구</div>
         <h3 class="next-title">로컬 · 오픈소스 기반 경량 CBOM 도구</h3>
-        <p class="next-desc">외부 서버 업로드 없이 개발자·보안 담당자가 로컬(또는 브라우저 내)에서 안심하고 돌려보며 암호자산 현황과 교체 우선순위를 확인하는 CBOM 도구가 훨씬 잘 먹힙니다.</p>
+        <p class="next-desc">외부 서버 업로드 없이 개발자·보안 담당자가 로컬이나 브라우저 안에서 직접 실행하며 암호자산 현황과 전환 대상을 확인하는 구조(PQC-Scout)로 구현했습니다.</p>
       </div>
       <div class="next-card">
-        <div class="next-kicker">대안 2 · 컨설팅 차별화 체험</div>
-        <h3 class="next-title">암호 민첩성 · 전환 영향 체감 도구 집중</h3>
-        <p class="next-desc">단순 스캔은 무료 도구와 겹치므로, 이미 제작 중인 1·2번 앱처럼 코드 업로드 없이도 ‘반복 교체 비용과 암호 민첩성의 필요성’을 바로 체감시키는 도구에 집중합니다.</p>
+        <div class="next-kicker">방향 2 · 전환 구조 체험</div>
+        <h3 class="next-title">암호 민첩성 · 전환 영향 체험 도구</h3>
+        <p class="next-desc">단순 정적 스캔을 넘어, 코드 업로드 없이도 반복 교체 비용과 암호 민첩성(Crypto-Agility) 설계의 차이를 직관적으로 비교할 수 있는 시뮬레이터와 애니메이션으로 확장했습니다.</p>
       </div>
     </div>
   </section>
 
   <footer class="footnote">
-    <span>참고: 오픈소스 CBOM·검증 도구(PQ-Proof, cbomkit, sonar-cryptography), 국내 무료 폐쇄망 PQC 스캐너 출시 동향(2026.12).</span>
+    <span>참고: 오픈소스 CBOM·검증 도구(PQ-Proof, cbomkit, sonar-cryptography), 오프라인 PQC 스캐너 동향(2026.12).</span>
     <a href="../">← PQC Lab 메인으로</a>
   </footer>
 

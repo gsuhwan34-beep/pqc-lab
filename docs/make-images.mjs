@@ -137,7 +137,7 @@ async function openFrame(tool, scale, square) {
     card.style.setProperty('--on', tool.on)
     card.classList.toggle('square', square)
     document.getElementById('num').textContent = tool.id
-    document.getElementById('kind').textContent = memo ? '제작 보류' : tool.category
+    document.getElementById('kind').textContent = memo ? '기술 검토' : tool.category
     document.getElementById('kind').classList.toggle('memo', memo)
     await document.fonts.load('700 18px "Pretendard Variable"', '가')
   }, { tool, square })

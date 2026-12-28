@@ -28,7 +28,7 @@ export const TOOLS = [
   {
     id: 4,
     title: 'TEE 기반 소스코드 PQC 진단',
-    description: '외부에 코드를 올려 진단하는 도구의 개발을 보류한 이유와 대안을 정리한 검토 메모입니다.',
+    description: '외부 TEE 업로드 방식과 로컬·오픈소스 CBOM 진단 방식의 장단점을 비교한 기술 검토 노트입니다.',
     href: root + 'tee-pqc-review/',
     category: '진단 도구',
     status: 'memo',

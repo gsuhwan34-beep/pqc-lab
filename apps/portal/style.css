@@ -69,7 +69,7 @@ h3 { font-size: 18px; line-height: 1.38; letter-spacing: -.06em; }
 .desc p { margin: 6px 0 13px; font-size: 14px; line-height: 1.58; color: var(--ink-2); }
 .action { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 11px; border-top: 1px solid #e5e9ed; font-size: 14px; font-weight: 700; color: var(--teal); }
 
-/* 만들지 않은 4번 */
+/* 기술 비교 문서(4번) */
 .cards .memo a { border: 1.5px dashed #aab8c1; background: none; }
 .memo .action { color: var(--ink-2); border-top: 1px dashed #c3ced5; }
 .memo .state { padding: 1px 9px; border-radius: 11px; background: #a5341c; color: #fff; font-size: 12px; }
