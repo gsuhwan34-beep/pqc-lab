@@ -1,0 +1,1263 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light">
+<meta name="format-detection" content="telephone=no">
+<title>PQC 암호자산 식별 수단 체계 및 주요 진단도구 비교</title>
+<style>
+/* PQC 암호자산 진단수단 보고서 · 본판과 1-2 별도안이 함께 쓰는 스타일
+   배치 원칙: 선으로 나눈 보고서. 넓은 표는 화면 폭을 쓰고, 읽는 글은 좁게 둔다.
+   한 가지 밝은 테마만 쓴다(인쇄 보고용). 외부 글꼴·이미지·스크립트 없음. */
+:root {
+  color-scheme: light;
+
+  /* 색: 20종 비교표 v2의 초록을 이어 쓴다 */
+  --ink: #15282b;
+  --ink-2: #48605f;        /* 보조 글. 흰 바탕 대비 6:1 이상 */
+  --paper: #ffffff;
+  --wash: #f0f5f3;         /* 표 머리, 묶음 행 */
+  --line: #d2deda;
+  --line-strong: #7f9c95;
+  --brand: #0b5145;
+  --brand-2: #0a7560;
+  --partial: #985007;      /* 일부·조건부 지원 */
+  --partial-wash: #fdf3e4;
+  --insert: #1d4e89;       /* 새로 들어가는 1-2 표시에만 쓴다 */
+  --insert-wash: #edf3fa;
+
+  /* 글꼴: 설치된 글꼴만 쓴다. 맑은 고딕에 맞춰 굵기는 400과 700 두 가지 */
+  --font: "Pretendard Variable", Pretendard, "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  --fs-title: 34px;
+  --fs-chapter: 25px;
+  --fs-section: 19px;
+  --fs-lead: 17px;
+  --fs-body: 15px;
+  --fs-table: 13.5px;
+  --fs-small: 12.5px;
+
+  --s1: 4px;  --s2: 8px;  --s3: 12px; --s4: 16px;
+  --s5: 24px; --s6: 36px; --s7: 56px; --s8: 84px;
+
+  --gutter: clamp(16px, 3vw, 40px);
+  --page: 1360px;
+  --reading: 960px;
+  --measure: 42em;
+  --bar-h: 50px;
+  --group-h: 34px;
+}
+
+/* ---------- 기본 ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html {
+  scroll-padding-top: calc(var(--bar-h) + 20px);
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--fs-body)/1.7 var(--font);
+  letter-spacing: -.01em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+h1, h2, h3, h4, p, ol, ul, dl, dd, figure, table { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+h1, h2, h3, h4 { line-height: 1.35; letter-spacing: -.03em; text-wrap: balance; }
+a { color: var(--brand-2); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { color: var(--brand); text-decoration-thickness: 2px; }
+a:not([href]) { color: inherit; }
+button, input { font: inherit; letter-spacing: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .5; }
+input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--brand-2); }
+:focus-visible { outline: 3px solid var(--brand-2); outline-offset: 2px; border-radius: 3px; }
+[hidden] { display: none !important; }
+.sr {
+  position: absolute; width: 1px; height: 1px; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.wrap { max-width: calc(var(--page) + var(--gutter) * 2); margin-inline: auto; padding-inline: var(--gutter); }
+.muted { color: var(--ink-2); }
+
+/* 채워지지 않은 필수 슬롯은 숨기지 않고 드러낸다 */
+.is-missing::before { content: "내용 대기"; }
+.is-missing {
+  display: inline-block; padding: 0 var(--s2); border: 1px dashed var(--partial);
+  color: var(--partial); font-size: var(--fs-small); font-weight: 400; letter-spacing: 0;
+}
+
+/* ---------- 버튼 ---------- */
+.btn {
+  min-height: 36px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 5px;
+  background: var(--paper); color: var(--brand); font-size: 13px; font-weight: 700; white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: var(--wash); border-color: var(--brand); }
+.btn-solid { background: var(--brand); border-color: var(--brand); color: #fff; }
+.btn-solid:hover:not(:disabled) { background: var(--brand-2); }
+.btn-text { border: 0; background: none; padding: 0 var(--s2); min-height: 32px; font-size: 13px; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- 상단 고정 바 ---------- */
+.docbar { position: sticky; top: 0; z-index: 20; background: var(--paper); border-bottom: 1px solid var(--line); }
+.docbar .wrap { display: flex; align-items: center; gap: var(--s5); height: var(--bar-h); }
+.docnav { display: flex; gap: var(--s5); flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.docnav a {
+  display: flex; align-items: center; height: var(--bar-h); white-space: nowrap;
+  color: var(--ink-2); text-decoration: none; font-size: 14px; border-block: 3px solid transparent;
+}
+.docnav a:hover { color: var(--brand); }
+.docnav a[aria-current="true"] { color: var(--brand); font-weight: 700; border-bottom-color: var(--brand); }
+.docnav a:focus-visible { outline-offset: -3px; }
+
+/* ---------- 문서 머리 ---------- */
+.masthead { padding-block: var(--s6) var(--s5); }
+.masthead h1 { font-size: var(--fs-title); font-weight: 700; letter-spacing: -.045em; }
+.docmeta { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); margin-top: var(--s3); font-size: 13.5px; color: var(--ink-2); }
+.docmeta > div { display: flex; gap: var(--s2); }
+.docmeta dt { font-weight: 700; color: var(--ink); white-space: nowrap; }
+
+/* 장별 결론 = 목차 */
+.digest { border-top: 2px solid var(--brand); }
+.digest a {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: var(--s4); align-items: baseline;
+  padding: 13px 4px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none;
+}
+.digest a:hover { background: var(--wash); }
+.digest .digest-no { font-weight: 700; color: var(--brand); }
+.digest .digest-line { font-size: var(--fs-lead); font-weight: 700; letter-spacing: -.025em; line-height: 1.5; }
+.digest .digest-go { font-size: 13px; color: var(--ink-2); }
+
+/* ---------- 장·절 ---------- */
+.chapter { padding-top: var(--s8); }
+.chapter > header { padding-bottom: var(--s4); }
+.chapter-title { display: flex; flex-wrap: wrap; gap: 0 var(--s3); font-size: var(--fs-chapter); font-weight: 700; }
+.chapter-title .no { color: var(--brand-2); }
+.section + .section { margin-top: var(--s7); }
+.section-title { font-size: var(--fs-section); font-weight: 700; }
+.section-title .no { margin-right: var(--s2); color: var(--brand-2); font-variant-numeric: tabular-nums; }
+.section-lead { max-width: 48em; margin-top: var(--s2); text-wrap: pretty; }
+.basis-note { max-width: var(--measure); margin-top: var(--s2); color: var(--ink-2); font-size: 14px; }
+
+/* ---------- 1-1 다섯 가지 수단 ---------- */
+.means { width: 100%; margin-top: var(--s5); border-collapse: collapse; table-layout: fixed; font-size: 14px; line-height: 1.65; }
+.means col.c-name { width: 25%; }
+.means col.c-when { width: 24%; }
+.means col.c-tools { width: 23%; }
+.means thead th { padding: 9px 14px; background: var(--wash); border-block: 1px solid var(--line-strong); text-align: left; font-size: 13px; }
+.means tbody > tr > * { padding: 18px 14px 20px; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; font-weight: 400; }
+.means .means-head { display: grid; grid-template-columns: 30px minmax(0, 1fr); }
+.means .means-no { font-size: 22px; font-weight: 700; line-height: 1.2; color: var(--brand-2); }
+.means .means-name { font-size: 16.5px; font-weight: 700; line-height: 1.4; letter-spacing: -.03em; }
+.means .means-def { margin-top: var(--s1); }
+.means .means-boundary { margin-top: var(--s2); font-size: var(--fs-small); color: var(--ink-2); line-height: 1.6; }
+.means .means-link { display: inline-block; margin-top: var(--s2); font-size: 13px; font-weight: 700; }
+.means .cases > li + li { margin-top: var(--s2); }
+.cell-label { display: none; }
+
+/* 줄인 판: 1-2 별도안에서 앞 절의 위치만 보여 줄 때 */
+.means-brief { margin-top: var(--s4); border-top: 1px solid var(--line-strong); }
+.means-brief li { display: grid; grid-template-columns: 26px 11em minmax(0, 1fr); gap: 0 var(--s2); padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.means-brief .means-no { color: var(--brand-2); font-weight: 700; }
+.means-brief .means-name { font-weight: 700; }
+
+/* ---------- 2-1 비교표: 조작부 ---------- */
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); margin-top: var(--s5); }
+.control-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.control-label { margin-right: 2px; font-size: var(--fs-small); font-weight: 700; color: var(--ink-2); }
+.chip { min-height: 34px; padding: 0 11px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--paper); font-size: 13px; white-space: nowrap; }
+.chip:hover { background: var(--wash); }
+.chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
+.chip .count { opacity: .8; font-variant-numeric: tabular-nums; }
+.segmented { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 5px; overflow: hidden; }
+.segmented .chip { border: 0; border-radius: 0; }
+.segmented .chip + .chip { border-left: 1px solid var(--line-strong); }
+.segmented .chip:focus-visible { outline-offset: -3px; }
+.search { flex: 1 1 200px; max-width: 300px; margin-left: auto; }
+.search input { width: 100%; min-height: 36px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--paper); font-size: 13.5px; }
+.search input::placeholder { color: var(--ink-2); opacity: 1; }
+
+.tablekey { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); margin-block: var(--s4) var(--s2); font-size: 13px; color: var(--ink-2); }
+.tablekey .status { margin-left: auto; font-weight: 700; color: var(--ink); }
+.key { display: inline-flex; align-items: center; gap: 6px; }
+
+/* 기호: 배경색 없이 테두리로 그려 인쇄에서도 남는다 */
+.mark { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.mark[data-level="yes"] { border: 5px solid var(--brand-2); }
+.mark[data-level="partial"] { border: 2px solid var(--partial); }
+.mark[data-level="none"] { height: 0; width: 8px; border-radius: 0; border-top: 1.5px solid #82958f; }
+
+/* ---------- 2-1 비교표: 표 ---------- */
+.matrix-scroll { position: relative; }
+.matrix { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: var(--fs-table); line-height: 1.45; }
+.matrix col.c-tool { width: 24%; }
+.matrix col.c-mode { width: 11%; }
+.matrix thead th { position: sticky; z-index: 5; padding: 0 6px; font-size: 13px; }
+.matrix .head-groups th { top: var(--bar-h); height: var(--group-h); background: var(--brand); color: #fff; }
+.matrix .head-groups th + th { border-left: 1px solid #5d8d83; }
+.matrix .head-cols th { top: calc(var(--bar-h) + var(--group-h)); padding-block: 8px; background: var(--wash); border-bottom: 1px solid var(--line-strong); line-height: 1.35; }
+.matrix .head-cols th:first-child { padding-left: 38px; text-align: left; }
+.matrix .head-cols small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-2); }
+.matrix .role-row th { padding: 9px 10px; background: var(--wash); border-bottom: 1px solid var(--line-strong); text-align: left; font-size: 14px; color: var(--brand); }
+.matrix .role-row small { margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--ink-2); }
+.matrix .tool > * { padding: 9px 6px; border-bottom: 1px solid var(--line); background: var(--paper); text-align: center; vertical-align: middle; font-weight: 400; }
+.matrix .tool > th { padding-left: 10px; text-align: left; }
+.matrix .tool:hover > * { background: #f8fbfa; }
+.matrix .tool[data-open] > * { background: var(--wash); border-bottom-color: transparent; }
+.matrix .edge { border-left: 1px solid var(--line); }
+.tool-cell { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: start; }
+.tool-pick { display: grid; min-height: 28px; align-items: center; cursor: pointer; }
+.tool-open { display: block; width: 100%; padding: 2px 18px 2px 0; border: 0; background: none; text-align: left; position: relative; }
+.tool-open::after { content: ""; position: absolute; right: 5px; top: 10px; width: 7px; height: 7px; border: solid var(--ink-2); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.tool-open[aria-expanded="true"]::after { top: 13px; transform: rotate(-135deg); }
+.tool-name { display: block; font-size: 14.5px; font-weight: 700; line-height: 1.4; letter-spacing: -.02em; }
+.tool-open:hover .tool-name { text-decoration: underline; text-underline-offset: 3px; }
+.tool-use { display: block; font-size: var(--fs-small); color: var(--ink-2); }
+.tool-basis[data-basis="vendor"] { color: var(--partial); }
+.tool-basis, .tool-badge { white-space: nowrap; }
+.tool-license { display: block; font-size: var(--fs-small); color: var(--ink-2); }
+.cap { display: inline-flex; align-items: baseline; gap: 5px; text-align: left; }
+.cap .mark { position: relative; top: 1px; }
+.cap .mark[data-level="none"] { top: -4px; }
+.cap[data-level="partial"] { color: var(--partial); }
+[data-terms="easy"] .t-tech, [data-terms="tech"] .t-easy { display: none; }
+.cap-rest { display: none; }
+.table-empty { padding: var(--s6) var(--s4); border-bottom: 1px solid var(--line); text-align: center; }
+.table-empty .btn { margin-top: var(--s3); }
+
+/* 펼친 상세 */
+.matrix .detail-row > td { padding: 4px 10px 22px 38px; background: var(--wash); border-bottom: 1px solid var(--line-strong); }
+.detail { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s4) var(--s5); max-width: 1180px; line-height: 1.65; }
+.detail > div { grid-column: span 2; }
+.detail > .half { grid-column: span 3; }
+.detail > .full { grid-column: 1 / -1; }
+.detail dt { font-size: 13px; font-weight: 700; color: var(--brand); }
+.detail .refs { display: flex; flex-wrap: wrap; gap: 2px var(--s4); }
+
+.tablenotes { max-width: 62em; margin-top: var(--s4); font-size: 13px; color: var(--ink-2); }
+.tablenotes li + li { margin-top: var(--s1); }
+.tablenotes strong { color: var(--ink); }
+
+/* 두 도구 비교 */
+.tray { position: fixed; inset: auto 0 0; z-index: 30; padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--brand); color: #fff; }
+.tray-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s2) var(--s4); }
+.compare { width: min(860px, calc(100vw - 32px)); max-height: 88vh; padding: 0; border: 0; border-radius: 8px; color: var(--ink); }
+.compare::backdrop { background: rgb(13 38 33 / .55); }
+.compare-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding: 14px 20px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.compare-head h2 { font-size: var(--fs-section); }
+.pair { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+.pair col:first-child { width: 26%; }
+.pair th, .pair td { padding: 9px 20px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.pair thead th { background: var(--wash); font-size: 15px; }
+.pair tbody th { font-size: 13px; color: var(--ink-2); }
+.pair tr[data-differs] td { font-weight: 700; }
+
+/* ---------- 2-2 한계 다섯 가지 ---------- */
+.limits { margin-top: var(--s5); border-top: 1px solid var(--line-strong); }
+.limits > li { display: grid; grid-template-columns: 30px minmax(0, 20em) minmax(0, var(--measure)); gap: 0 var(--s4); padding: 20px 0 22px; border-bottom: 1px solid var(--line); }
+.limits .limit-no { font-size: 22px; font-weight: 700; line-height: 1.2; color: var(--brand-2); }
+.limits h4 { font-size: 16.5px; font-weight: 700; }
+.limits .limit-body > p + p { margin-top: var(--s2); }
+.limits .limit-ref { font-size: 13px; color: var(--ink-2); }
+.takeaway { max-width: var(--reading); margin-top: var(--s5); font-size: var(--fs-lead); font-weight: 700; line-height: 1.65; letter-spacing: -.025em; color: var(--brand); }
+
+/* ---------- 3장: 비워 둔 장 ---------- */
+.chapter[data-state="empty"] .chapter-body { min-height: 180px; margin-top: var(--s2); padding: var(--s4); border: 1px dashed var(--line-strong); color: var(--ink-2); }
+.docfoot { margin-top: var(--s8); padding-block: var(--s4) var(--s7); border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-2); }
+
+/* ---------- 1-2 공통 원칙 (본판에 그대로 옮길 수 있는 절) ---------- */
+.principles-section { max-width: var(--reading); }
+.principles { margin-top: var(--s5); border-top: 1px solid var(--line-strong); }
+.principles > li { display: grid; grid-template-columns: 30px minmax(0, 5fr) minmax(0, 6fr); gap: 0 var(--s4); padding: 22px 0 24px; border-bottom: 1px solid var(--line); }
+.principles .principle-no { font-size: 22px; font-weight: 700; line-height: 1.25; color: var(--brand-2); }
+.principles h4 { font-size: 18px; font-weight: 700; line-height: 1.45; }
+.principles .principle-plain { margin-top: 6px; max-width: 26em; }
+.evidence { display: grid; gap: var(--s3); font-size: 14px; line-height: 1.6; }
+.evidence li { padding-left: var(--s4); border-left: 2px solid var(--line); }
+.evidence .from { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s2); }
+.evidence .issuer { font-weight: 700; }
+.locator { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.locator[data-state="pending"] { padding: 0 6px; border: 1px dashed var(--partial); color: var(--partial); font-size: 12px; }
+
+.sources { margin-top: var(--s5); }
+.sources h4 { font-size: 15px; }
+.sources table { width: 100%; margin-top: var(--s2); border-collapse: collapse; font-size: 13.5px; line-height: 1.55; }
+.sources th, .sources td { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.sources thead th { border-bottom-color: var(--line-strong); font-size: var(--fs-small); color: var(--ink-2); }
+.sources td.nowrap, .sources th.nowrap { white-space: nowrap; }
+.sources [data-status="초안"], .sources [data-status="예비 초안"], .sources [data-status="공개 의견수렴 초안"] { color: var(--partial); font-weight: 700; }
+
+/* ---------- 1-2 별도안 화면 ---------- */
+.preview { background: var(--wash); }
+.preview-grid { display: grid; grid-template-columns: 296px minmax(0, 1fr); gap: var(--s6); align-items: start; padding-block: var(--s6); }
+.preview-rail { position: sticky; top: var(--s6); }
+.preview-rail h1 { font-size: 24px; }
+.preview-rail > p { margin-top: var(--s2); font-size: 14px; line-height: 1.65; }
+.switch { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); align-items: end; margin-top: var(--s4); }
+.switch-option { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
+.switch-label { display: flex; align-items: center; gap: 6px; margin-top: var(--s2); font-size: 13.5px; }
+.switch-label::before { content: ""; flex: none; width: 14px; height: 14px; border: 1.5px solid var(--line-strong); border-radius: 50%; background: var(--paper); }
+.switch-option[aria-pressed="true"] .switch-label { font-weight: 700; }
+.switch-option[aria-pressed="true"] .switch-label::before { border: 4.5px solid var(--insert); }
+
+/* 축소 지면: 블록 높이는 1440px 화면에서 잰 절 길이의 대략 비율(약 1/19) */
+.sheet { display: grid; gap: 3px; padding: 8px; border: 1px solid var(--line-strong); background: var(--paper); }
+.switch-option:hover .sheet { border-color: var(--ink); }
+.switch-option[aria-pressed="true"] .sheet { border-color: var(--insert); box-shadow: 0 0 0 2px var(--insert); }
+.sheet > span { display: flex; align-items: center; height: calc(var(--len) * 1px); padding-inline: 7px; background: #e3ebe8; font-size: 12px; line-height: 1.25; color: var(--ink); }
+.sheet > .sheet-insert { background: var(--insert); color: #fff; font-weight: 700; }
+.rail-note { padding-top: var(--s3); border-top: 1px solid var(--line); }
+.rail-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
+
+.folio { padding: var(--s6) clamp(18px, 4vw, 52px) var(--s7); border: 1px solid var(--line); background: var(--paper); }
+.folio .chapter { padding-top: 0; }
+.folio .chapter + .chapter { margin-top: var(--s7); }
+.folio .chapter > header { padding-bottom: var(--s3); }
+.context-note { font-size: 13px; color: var(--ink-2); }
+.insertion { margin-block: var(--s6); margin-inline: calc(clamp(18px, 4vw, 52px) * -1); padding: 0 clamp(18px, 4vw, 52px) var(--s5); border-block: 2px solid var(--insert); }
+.insertion-tag { display: inline-block; margin-bottom: var(--s4); padding: 4px 12px 5px; background: var(--insert); color: #fff; font-size: 13px; font-weight: 700; }
+.insertion-gap { margin-block: var(--s6); margin-inline: calc(clamp(18px, 4vw, 52px) * -1); padding: 9px clamp(18px, 4vw, 52px); border-block: 1px dashed var(--insert); background: var(--insert-wash); color: var(--insert); font-size: 13.5px; }
+.sample-note { margin-bottom: var(--s4); padding: 9px 14px; background: var(--partial-wash); color: #6f3a04; font-size: 13.5px; }
+body[data-view="with"] .insertion-gap, body[data-view="without"] .insertion { display: none; }
+
+/* ---------- 좁은 화면 ---------- */
+@media screen and (max-width: 1099px) {
+  .matrix-scroll { overflow-x: auto; }
+  .matrix { min-width: 1080px; }
+  .matrix thead th { position: static; }
+  .matrix .tool > th { position: sticky; left: 0; z-index: 3; border-right: 1px solid var(--line); }
+  .limits > li { grid-template-columns: 30px minmax(0, 1fr); }
+  .limits .limit-body { grid-column: 2; margin-top: var(--s2); }
+  .preview-grid { grid-template-columns: minmax(0, 1fr); }
+  .preview-rail { position: static; }
+  .switch { max-width: 340px; }
+}
+@media screen and (max-width: 760px) {
+  :root { --fs-title: 27px; --fs-chapter: 22px; --s8: 60px; }
+  .docbar .wrap { gap: var(--s3); }
+  .docnav { gap: var(--s4); }
+  .docbar .btn { display: none; }
+  .docmeta { display: grid; }
+  .digest a { grid-template-columns: 44px minmax(0, 1fr); gap: var(--s2); }
+  .digest .digest-line { font-size: 16px; }
+  .digest .digest-go { display: none; }
+  .search { max-width: none; margin-left: 0; flex-basis: 100%; }
+  .tablekey .status { margin-left: 0; flex-basis: 100%; }
+
+  /* 표를 줄 단위 묶음으로 푼다 */
+  .means, .means tbody, .means tr, .means tbody > tr > * { display: block; width: auto; }
+  .means colgroup, .means thead { display: none; }
+  .means { border-top: 1px solid var(--line-strong); }
+  .means tbody > tr { padding-block: 18px; border-bottom: 1px solid var(--line); }
+  .means tbody > tr > * { padding: 0; border: 0; }
+  .means tbody > tr > td { margin: var(--s3) 0 0 30px; }
+  .cell-label { display: block; font-size: 13px; font-weight: 700; color: var(--brand); }
+  .means-brief li { grid-template-columns: 22px minmax(0, 1fr); }
+  .means-brief .means-def { grid-column: 2; }
+
+  .matrix-scroll { overflow: visible; }
+  .matrix { min-width: 0; }
+  .matrix, .matrix tbody, .matrix tr, .matrix th, .matrix td { display: block; }
+  .matrix colgroup, .matrix thead { display: none; }
+  .matrix .tool { padding: 12px 0 14px; border-bottom: 1px solid var(--line); }
+  .matrix .tool > * { padding: 0; border: 0; text-align: left; }
+  .matrix .tool > th { position: static; padding: 0; border: 0; }
+  .matrix .tool > td { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); margin: var(--s1) 0 0 28px; }
+  .matrix .tool > td[data-level="none"] { display: none; }
+  .matrix .tool[data-open], .matrix .tool[data-open] > * { background: none; }
+  .matrix .cell-label { font-weight: 400; color: var(--ink-2); }
+  .tool-license { display: inline; }
+  .tool-license::before { content: "· "; }
+  .cap-rest { display: block; margin: 6px 0 0 28px; font-size: var(--fs-small); color: var(--ink-2); }
+  .tool-open { min-height: 44px; }
+  .matrix .detail-row > td { padding: var(--s3) var(--s4) var(--s4); }
+  .detail { grid-template-columns: minmax(0, 1fr); }
+  .detail > div, .detail > .half { grid-column: 1; }
+  .pair th, .pair td { padding: 8px 10px; }
+
+  .principles > li { grid-template-columns: 26px minmax(0, 1fr); gap: 0 var(--s2); }
+  .principles .evidence { grid-column: 2; margin-top: var(--s4); }
+  .sources thead { display: none; }
+  .sources table, .sources tbody, .sources tr, .sources td { display: block; }
+  .sources tr { padding-block: 9px; border-bottom: 1px solid var(--line); }
+  .sources td { padding: 0; border: 0; }
+  .sources td.nowrap { display: inline; margin-right: var(--s2); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  .switch-option .sheet { transition: box-shadow .15s ease; }
+}
+
+/* ---------- 인쇄 ----------
+   용지 방향은 각 템플릿의 @page 에서 정한다: 본판 가로, 1-2 별도안 세로 */
+@media print {
+  :root { --fs-title: 20pt; --fs-chapter: 15pt; --fs-section: 12pt; --fs-lead: 10.5pt; --fs-body: 9.5pt; --fs-table: 7.6pt; --fs-small: 7.2pt; --s8: 0px; --s7: 22px; }
+  body { line-height: 1.55; }
+  .wrap { max-width: none; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+  .docbar, .controls, .tray, .tool-pick, .tool-open::after, .means-link, .digest-go, .no-print, .detail-row { display: none !important; }
+  .masthead { padding-block: 0 var(--s3); }
+  .docmeta { gap: 0 var(--s4); margin-top: var(--s1); font-size: 8pt; }
+  .digest { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 var(--s4); }
+  .digest a { display: block; padding: 6px 0; }
+  .digest .digest-line { font-size: 9.5pt; }
+  .chapter > header { padding-bottom: var(--s2); }
+  .section-lead, .basis-note { max-width: none; margin-top: 2px; }
+  .basis-note, .context-note { font-size: 8.5pt; }
+  .means, .limits, .principles { margin-top: var(--s3); }
+  .sources { break-inside: avoid; margin-top: var(--s4); }
+  .chapter { padding-top: 0; margin-top: var(--s6); }
+  .page-start, .section.page-start { break-before: page; margin-top: 0; }
+  h2, h3, h4, .chapter > header { break-after: avoid; }
+  .means tbody > tr, .limits > li, .principles > li, .matrix tr, .sources tr, .takeaway { break-inside: avoid; }
+  .means { font-size: 8pt; line-height: 1.45; }
+  .means col.c-name { width: 31%; }
+  .means col.c-when { width: 23%; }
+  .means col.c-tools { width: 21%; }
+  .means thead th { padding: 4px 10px; font-size: 8pt; }
+  .means tbody > tr > * { padding: 5px 10px 6px; }
+  .means .means-boundary { margin-top: 2px; }
+  .means .cases > li + li { margin-top: 2px; }
+  .means .means-name, .limits h4 { font-size: 10.5pt; }
+  .means .means-no, .limits .limit-no, .principles .principle-no { font-size: 13pt; }
+  .limits > li { padding: 9px 0 10px; grid-template-columns: 26px 17em minmax(0, 1fr); }
+  .matrix thead { display: table-header-group; }
+  .matrix thead th { position: static; font-size: 7.6pt; }
+  .matrix .head-groups th { height: 20px; color: var(--ink); background: none; border-block: 1px solid var(--ink); }
+  .matrix .head-cols th { padding-block: 4px; }
+  .matrix .head-cols th:first-child { padding-left: 6px; }
+  .matrix .head-cols small, .tool-use { font-size: 6.8pt; }
+  .matrix .role-row { break-after: avoid; }
+  .matrix .role-row th { padding: 3px 6px; font-size: 8pt; }
+  .matrix .role-row small { font-size: 7.6pt; }
+  .matrix .tool > *, .matrix .tool[data-open] > * { padding: 3px 4px; background: none; border-bottom: 1px solid var(--line); }
+  .tool-cell { display: block; }
+  .tool-open { padding: 0; }
+  .tool-name { font-size: 8.4pt; line-height: 1.3; }
+  .mark { width: 8px; height: 8px; }
+  .mark[data-level="yes"] { border-width: 4px; }
+  .mark[data-level="partial"] { border-width: 1.8px; }
+  .tablekey, .tablenotes { font-size: 7.6pt; }
+  .tablenotes { max-width: none; }
+  .chapter[data-state="empty"] .chapter-body { min-height: 60px; }
+  .docfoot { margin-top: var(--s5); padding-block: var(--s2) 0; }
+
+  .preview { background: none; }
+  .preview-grid { display: block; padding: 0; }
+  .folio { padding: 0; border: 0; }
+  .folio > .chapter:first-child { margin-top: 0; }
+  body[data-view="with"] .folio > .chapter + .chapter { display: none; }
+  .folio .insertion { margin-block: var(--s4); padding-bottom: var(--s3); }
+  .insertion, .insertion-gap { margin-inline: 0; padding-inline: 0; }
+  .insertion-tag { color: var(--insert); background: none; padding-left: 0; }
+  .principles h4 { font-size: 11.5pt; }
+  .principles > li { padding: 11px 0 12px; }
+  .evidence, .sources table, .means-brief li { font-size: 8.6pt; }
+  .means-brief li { padding: 4px 0; }
+  .evidence { gap: 6px; }
+  .locator, .locator[data-state="pending"] { font-size: 7.6pt; }
+  .sample-note { margin-bottom: var(--s2); padding: 4px 0; font-size: 8pt; }
+  .sources th, .sources td { padding-block: 4px; }
+}
+
+
+/* 상단 소속·작성자·버전 1줄 */
+.doc-byline {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--brand);
+  letter-spacing: -0.01em;
+}
+
+/* 상단 목차 카드: 장 제목 + 간결한 부제 (기존 .digest 톤 유지) */
+.digest-title {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.digest-sub {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-2);
+  line-height: 1.45;
+  text-align: right;
+}
+
+/* 1장: 안내문 폭 정렬 + 분류 기준 2단 박스 + 도구 목록 정돈 (원본 보고서 톤 유지) */
+#means .basis-note {
+  max-width: none;
+  margin-top: 0;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.65;
+}
+.criteria-box {
+  margin-top: var(--s4);
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--brand);
+  background: var(--wash);
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 12px 28px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.criteria-box li { display: grid; gap: 3px; align-content: start; }
+.criteria-box li:nth-child(3) {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  border-left: 1px solid var(--line);
+  padding-left: 22px;
+}
+.criteria-box strong { color: var(--ink); font-size: 13px; }
+.criteria-rules { display: grid; gap: 4px; }
+.criteria-rule { display: grid; grid-template-columns: 18px 1fr; gap: 4px; align-items: baseline; }
+.criteria-rule b { color: var(--brand); font-weight: 700; }
+
+.means col.c-name { width: 22%; }
+.means col.c-when { width: 24%; }
+.means col.c-tools { width: 29%; }
+.tool-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.tool-tag {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #f8faf9;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.tool-tag small { font-size: 11.5px; color: var(--ink-2); }
+.tool-tag .tag-kind {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brand);
+  background: var(--wash);
+  padding: 0 4px;
+  border-radius: 2px;
+}
+.tool-group-row { display: grid; gap: 5px; }
+.tool-group-row + .tool-group-row { margin-top: 8px; }
+.tool-group-label {
+  justify-self: start;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brand);
+  background: var(--wash);
+  border: 1px solid var(--line);
+  padding: 0 6px;
+  border-radius: 2px;
+}
+
+/* 2장 위쪽: 선별 기준 및 과정 3칸 보고서 박스 (원본 톤 유지) */
+#tools .section-lead { max-width: none; }
+.selection-box {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+}
+.selection-box summary {
+  cursor: pointer;
+  padding: 10px 16px;
+  background: var(--wash);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--brand);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.selection-box summary::-webkit-details-marker { display: none; }
+.selection-box summary::after { content: "접기 ▴"; font-size: 12px; font-weight: 400; color: var(--ink-2); }
+.selection-box:not([open]) summary::after { content: "펼치기 ▾"; }
+.selection-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+}
+.selection-steps li {
+  padding: 14px 16px;
+  border-right: 1px solid var(--line);
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.selection-steps li:last-child { border-right: 0; }
+.selection-steps .step-num {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.selection-steps .step-num b {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--brand);
+  font-variant-numeric: tabular-nums;
+}
+.selection-steps .step-num span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.selection-steps strong { color: var(--ink); font-size: 13px; }
+
+/* 3장: 기존 구조 유지 + 깨진 변수명(--accent/--ink-soft/--ink-mute/--accent-soft)만 정상 연결 */
+.ref-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 14px;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.ref-table th, .ref-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+}
+.ref-table thead th {
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1.5px solid var(--line-strong);
+  background: var(--wash);
+  font-size: 12.5px;
+  color: var(--ink);
+  font-weight: 700;
+}
+.ref-table tbody tr:last-child th,
+.ref-table tbody tr:last-child td { border-bottom: 1px solid var(--line-strong); }
+.ref-table .c-ref { width: 23%; }
+.ref-table .c-point { width: 55%; }
+.ref-table .c-src { width: 22%; }
+.ref-name { margin: 0; font-weight: 700; color: var(--ink); }
+.ref-period { margin: 3px 0 0; font-size: 12px; color: var(--ink-2); font-weight: 400; }
+.ref-links { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12.5px; }
+.ref-links a { color: var(--brand-2); text-underline-offset: 2px; }
+.conclusion-box {
+  margin-top: 20px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--brand);
+  background: var(--wash);
+  border-radius: 0 4px 4px 0;
+}
+.conclusion-box h3 {
+  margin: 0 0 10px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--brand);
+}
+.conclusion-list {
+  margin: 0;
+  padding-left: 18px;
+  list-style: disc;
+  display: grid;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+.conclusion-list strong { color: var(--ink); }
+
+@media (max-width: 960px) {
+  .criteria-box, .selection-steps { grid-template-columns: 1fr; }
+  .criteria-box li:nth-child(3) { grid-column: auto; grid-row: auto; border-left: 0; border-top: 1px solid var(--line); padding-left: 0; padding-top: 10px; }
+  .selection-steps li { border-right: 0; border-bottom: 1px solid var(--line); }
+  .selection-steps li:last-child { border-bottom: 0; }
+}
+@media (max-width: 780px) {
+  .digest-sub { text-align: left; }
+  .ref-table thead { display: none; }
+  .ref-table tr, .ref-table th, .ref-table td { display: block; width: auto; }
+  .ref-table tr { padding: 12px 0; border-bottom: 1px solid var(--line-strong); }
+  .ref-table th, .ref-table td { border: 0; padding: 4px 0; }
+}
+@media print {
+  .criteria-box, .selection-box, .conclusion-box { break-inside: avoid; }
+  .selection-steps li { padding: 8px 10px; font-size: 8pt; }
+  .tool-tag { font-size: 7.5pt; padding: 1px 4px; }
+}
+
+@page { size: A4 landscape; margin: 11mm 12mm 12mm; }
+</style>
+</head>
+<body data-doc="main">
+
+<div class="docbar">
+  <div class="wrap">
+    <nav class="docnav" aria-label="문서 목차" data-region="docnav">
+      <a href="#means">1장 식별 수단</a>
+      <a href="#tools">2장 진단도구 20종</a>
+      <a href="#approach">3장 레퍼런스·향후 방향</a>
+    </nav>
+    <button class="btn" type="button" data-action="print">인쇄 / PDF 저장</button>
+  </div>
+</div>
+
+<main class="wrap">
+  <header class="masthead">
+    <h1 data-slot="meta.title"></h1>
+    <p class="doc-byline" data-slot="meta.byline"></p>
+    <dl class="docmeta">
+      <div><dt>다루는 범위</dt><dd data-slot="meta.scope"></dd></div>
+      <div><dt>참고 기준</dt><dd data-slot="meta.basis"></dd></div>
+    </dl>
+  </header>
+
+  <nav class="digest" aria-label="문서 구성" data-list="digest">
+    <template>
+      <a data-href="href">
+        <span class="digest-no" data-slot="no"></span>
+        <span class="digest-title" data-slot="title"></span>
+        <span class="digest-sub" data-slot="sub"></span>
+      </a>
+    </template>
+  </nav>
+
+  <!-- 1장 -->
+  <section class="chapter" id="means" aria-labelledby="ch1-title">
+    <header>
+      <h2 class="chapter-title" id="ch1-title"><span class="no">1장</span><span data-slot="chapter1.title"></span></h2>
+    </header>
+    <p class="basis-note" data-slot="chapter1.basisNote"></p>
+
+    <ul class="criteria-box" aria-label="분류 기준" data-list="criteriaList">
+      <template>
+        <li><strong data-slot="label"></strong><span class="criteria-text" data-slot="text"></span></li>
+      </template>
+    </ul>
+
+    <table class="means">
+      <caption class="sr">암호자산을 찾는 다섯 가지 수단</caption>
+      <colgroup><col class="c-name"><col class="c-when"><col class="c-tools"><col class="c-cases"></colgroup>
+      <thead><tr><th scope="col">식별 수단</th><th scope="col">활용 · 확인 대상</th><th scope="col">대표 도구 · 수단</th><th scope="col">실제 사례</th></tr></thead>
+      <tbody data-list="means">
+        <template>
+          <tr>
+            <th scope="row">
+              <div class="means-head">
+                <span class="means-no" data-slot="no"></span>
+                <div>
+                  <p class="means-name" data-slot="name"></p>
+                  <p class="means-def" data-slot="definition"></p>
+                  <a class="means-link" data-href="link.href" data-slot="link.label" data-optional></a>
+                </div>
+              </div>
+            </th>
+            <td><span class="cell-label" aria-hidden="true">활용 · 확인 대상</span><p data-slot="when"></p></td>
+            <td><span class="cell-label" aria-hidden="true">대표 도구 · 수단</span><div class="means-tools-cell"></div></td>
+            <td><span class="cell-label" aria-hidden="true">실제 사례</span>
+              <ul class="cases" data-list="cases"><template><li data-slot="."></li></template></ul>
+            </td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 2장 -->
+  <section class="chapter page-start" id="tools" aria-labelledby="ch2-title" data-region="matrix-section" data-terms="tech">
+    <header>
+      <h2 class="chapter-title" id="ch2-title"><span class="no">2장</span><span data-slot="chapter2.title"></span></h2>
+    </header>
+    <p class="section-lead" data-slot="chapter2.lead"></p>
+
+    <details class="selection-box" open>
+      <summary>선별 기준 및 과정 (84개 후보 → 직접 진단 53개 → 대표 20종)</summary>
+      <ol class="selection-steps" data-list="selectionSteps">
+        <template>
+          <li>
+            <div class="step-num"><b data-slot="count"></b><span data-slot="short"></span></div>
+            <strong data-slot="step"></strong>
+            <span data-slot="detail"></span>
+          </li>
+        </template>
+      </ol>
+    </details>
+
+    <div class="controls" role="group" aria-label="비교표 거르기">
+      <div class="control-group" role="group" aria-label="도구 구분" data-region="filter-group"></div>
+      <div class="control-group" role="group" aria-label="찾는 영역"><span class="control-label" aria-hidden="true">찾는 영역</span><span class="control-group" data-region="filter-axis"></span></div>
+      <label class="search"><span class="sr">도구 검색</span><input id="tool-search" type="search" placeholder="도구명, 기능, 라이선스 검색" autocomplete="off"></label>
+    </div>
+
+    <div class="tablekey">
+      <span class="key"><i class="mark" data-level="yes"></i>지원</span>
+      <span class="key"><i class="mark" data-level="partial"></i>일부·조건부 지원</span>
+      <span class="key"><i class="mark" data-level="none"></i>비대상 또는 공개 자료에 없음</span>
+      <span class="no-print">도구 이름을 누르면 상세가 열립니다. 두 개를 체크하면 나란히 비교합니다.</span>
+      <span class="status" role="status" data-region="match-count"></span>
+      <button class="btn-text no-print" type="button" data-action="reset" hidden>필터 초기화</button>
+    </div>
+
+    <div class="matrix-scroll">
+      <table class="matrix" data-region="matrix">
+        <caption class="sr">주요 PQC 진단도구 20종 비교표</caption>
+      </table>
+    </div>
+    <div class="table-empty" data-region="empty" hidden>
+      <p><strong>조건에 맞는 도구가 없습니다.</strong> 검색어를 줄이거나 찾는 영역을 덜 선택해 보세요.</p>
+      <button class="btn" type="button" data-action="reset">필터 초기화</button>
+    </div>
+
+    <ul class="tablenotes" data-list="footnotes">
+      <template><li><strong data-slot="label" data-optional></strong> <span data-slot="text"></span></li></template>
+    </ul>
+  </section>
+
+  <!-- 3장 -->
+  <section class="chapter page-start" id="approach" aria-labelledby="ch3-title">
+    <header>
+      <h2 class="chapter-title" id="ch3-title"><span class="no">3장</span><span data-slot="chapter3.title"></span></h2>
+    </header>
+    <p class="section-lead" data-slot="chapter3.lead"></p>
+
+    <table class="ref-table">
+      <caption class="sr">주요 레퍼런스 핵심 내용</caption>
+      <colgroup><col class="c-ref"><col class="c-point"><col class="c-src"></colgroup>
+      <thead><tr><th scope="col">레퍼런스</th><th scope="col">현장에서 확인된 진단 방식 및 시사점</th><th scope="col">출처</th></tr></thead>
+      <tbody data-list="refRows">
+        <template>
+          <tr>
+            <th scope="row">
+              <p class="ref-name" data-slot="name"></p>
+              <p class="ref-period" data-slot="period"></p>
+            </th>
+            <td><span class="cell-label" aria-hidden="true">현장에서 확인된 진단 방식 및 시사점</span><p data-slot="summary"></p></td>
+            <td><span class="cell-label" aria-hidden="true">출처</span><div class="ref-links"></div></td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+
+    <div class="conclusion-box">
+      <h3>결론 및 향후 방향</h3>
+      <ul class="conclusion-list" data-list="conclusions">
+        <template>
+          <li><strong data-slot="label"></strong>: <span data-slot="text"></span></li>
+        </template>
+      </ul>
+    </div>
+  </section>
+
+  <footer class="docfoot"><p data-slot="meta.footer"></p></footer>
+</main>
+
+<div class="tray" data-region="tray" hidden>
+  <div class="tray-in">
+    <span role="status" data-region="tray-text"></span>
+    <button class="btn" type="button" data-action="compare">나란히 비교</button>
+    <button class="btn-text" type="button" data-action="clear-picks">선택 해제</button>
+  </div>
+</div>
+
+<dialog class="compare" data-region="compare" aria-labelledby="compare-title">
+  <div class="compare-head"><h2 id="compare-title">두 도구 나란히 비교</h2><button class="btn" type="button" data-action="close-compare">닫기</button></div>
+  <div data-region="compare-body"></div>
+</dialog>
+
+<script type="application/json" id="pqc-data">{"schemaVersion":4,"meta":{"date":"2026-12-30","byline":"지크립토 사업팀 · 김수환 · 2026-12-30 · v1.1","title":"PQC 암호자산 식별 수단 체계 및 주요 진단도구 비교","scope":"양자내성암호(PQC) 전환을 준비할 때 조직이 어디에서 어떤 암호를 쓰는지 확인하고, 그 근거를 목록으로 남기는 단계까지 다룹니다. 전환 위험 평가, 대체 알고리즘 선정 및 실제 암호 교체 구축은 후속 단계입니다.","basis":"KISA 민간 PQC 전환 가이드(초안), 싱가포르 CSA 정식판 V1, FS-ISAC, 미국 GAO, 국내외 공개 수행 사례 및 도구별 공식 문서","classification":"아래 다섯 수단은 국내외 공식 가이드(KISA 4대 영역 등)를 참고해 암호 사용 정보를 “어떤 성격의 수단으로 꺼내오는가”라는 단일 축으로 재구성한 실무 분류입니다. 공식 표준 분류나 우선순위를 뜻하지 않으며, 고객 보안규정과 대상 시스템에 따라 복수 수단을 조합 적용합니다.","boundary":"같은 제품도 사용 방식에 따라 구분합니다. 전용 분석 기능을 실행하면 1번, 일반 도구에 규칙을 적용하면 2번, 이미 수집한 기록을 읽으면 3번입니다. AI는 다른 수단의 결과 해석도 보조할 수 있습니다.","matrixNote":"외부에 자료가 공개된 84개 후보를 조사해 직접 진단 기능이 있는 도구 53개를 추렸고, 그중 국내(5)·글로벌(6)·오픈소스(9) 대표 20종을 주된 역할에 따라 4그룹으로 선별·배치했습니다. 비공개 컨설팅·사내 전용 도구와 범용 도구(AI · 기존 개발도구 · 관리시스템)는 성격이 달라 본표에서 제외하고 1장에서 별도로 다뤘습니다.","selectionSteps":[{"step":"1단계 · 후보 84개 수집","detail":"국내외 공개 문서·GitHub·보도자료에서 PQC 관련 제품·오픈소스 84개(1차 원장 72개 + 추가 보강 12개)를 수집했습니다."},{"step":"2단계 · 직접 진단 도구 53개 분리 (31개 제외)","detail":"통신·인증서·소스·설정·파일·실행 환경에서 암호를 직접 찾거나 판정하는 53개만 남겼습니다. 발급·전환·검증 솔루션(CA·PKI·TSA 등)·상담형 서비스·출시 전 제품 24개와 중복 연동·범용·보류 항목 7개는 제외했습니다."},{"step":"3단계 · 대표 20종 선별 (국내 5 · 글로벌 6 · 오픈소스 9)","detail":"국내 직접 진단 5종은 전원 포함했습니다. 글로벌 상용·웹(22→6종)은 보도자료·소개 수준으로 상세 기능 문서가 부족한 제품(10종)과 역할이 겹치는 제품을 제외하고 유형별 대표만 남겼습니다. 오픈소스(26→9종)는 기능이 겹치는 유사 TLS·소규모 CBOM 스캐너를 정리하고 PQCA·OWASP 공식 생태계 및 차별 기능 대표만 선별했습니다. 국내 출시 전(지란지교)·서비스형(크립토랩) 2종은 표 아래 참고로 분리했습니다."}],"exception":"03 Cloudflare Radar는 공개 웹 조회, 04 AWS PQC Readiness Scanner는 AWS Config 구성 예제입니다. 두 항목은 관련 기능을 비교하기 위해 A에 포함했습니다. 04의 기존 평가 결과 조회는 1장의 3번 수단에 해당합니다.","legend":"표시는 각 행에 연결한 공개 근거의 범위를 나타냅니다. ‘-’만 보고 미지원으로 단정할 수 없습니다. CBOM은 암호 구성요소 명세서로, 목록 관리와 표준 파일 입출력은 구분해 읽습니다.","footer":"공개 자료 기준입니다. 제품별 기능과 이용 조건은 버전·배포판·계약에 따라 달라질 수 있습니다.","digest":[{"title":"PQC 암호자산 식별 수단 체계","sub":"5대 식별 수단 분류 및 적용 예시"},{"title":"주요 PQC 진단도구 20종 비교","sub":"84개 후보 → 직접 진단 53개 → 대표 20종 선별"},{"title":"주요 레퍼런스로 본 현장 진단 접근 및 향후 방향","sub":"KISA·국내외 수행 사례 요약 및 향후 방향"}],"criteriaList":[{"label":"단일 축 분류","text":"암호 사용 정보를 꺼내오는 수단의 성격 1개 기준으로 5분류합니다."},{"label":"확보 방식(속성) 분리","text":"오픈소스 · 무상 배포 · 상용 · 고객 기존 보유는 분류 범주가 아니라 도구별 꼬리표로 표기합니다. 향후 자체 개발 툴은 역할이 미정이므로 특정 범주에 넣지 않고 별도로 둡니다."},{"label":"5개 경계 규칙","text":"① 암호·PQC 식별 전용 프로그램 실행 / ② 일반 개발·보안 도구의 직접 실행(또는 규칙 추가) / ③ 별도 스캔 없이 운영 관리시스템 읽기 조회 / ④ AI 기반 코드·문서 맥락 분석(다른 수단 보조 가능) / ⑤ 자동 도구·기록이 닿지 않는 영역의 직접 열람 및 제조사 확인."}]},"chapters":["PQC 암호자산 식별 수단 체계","주요 PQC 진단도구 20종 비교","주요 레퍼런스로 본 현장 진단 접근 및 향후 방향"],"sections":[{"id":"means","number":"1","title":"PQC 암호자산 식별 수단 체계"},{"id":"tools","number":"2","title":"주요 PQC 진단도구 20종 비교"},{"id":"approach","number":"3","title":"주요 레퍼런스로 본 현장 진단 접근 및 향후 방향"}],"methods":[{"id":1,"title":"암호 전용 진단도구","definition":"암호·PQC 식별을 목적으로 제작된 전용 프로그램 실행","when":"외부 도구 반입·실행이 허용되는 환경(오프라인 포함)에서 코드·통신·설정·인증서·컨테이너의 PQC 취약 암호와 CBOM을 전용 기능으로 추출할 때. 이미 상용 도구를 보유한 고객은 기존 결과의 범위 검증·보완에 활용.","examples":"testssl.sh[오픈소스] · 이스트 Remedy[무상/권리유보] · Sonar Cryptography · CBOMkit/theia · ACDI · PQ-Proof · Torvon · cdxgen · DynamicCBOM[오픈소스] · 라온 Key# · 한컴 엑사임스 · 아이티센 EdgeCS · IBM Quantum Safe Explorer · SandboxAQ · Keyfactor · DigiCert[상용] · Cloudflare Radar[공개 웹]","cases":["IBM이 기존 CI/CD 파이프라인에 Quantum Safe Explorer를 붙여 5,815개 저장소에서 CBOM 일괄 생성","드림시큐리티가 자사 스테이징 서버에서 오픈소스·자체 도구로 1차 암호 탐색 수행"]},{"id":2,"title":"기존 개발·보안 도구 활용","definition":"PQC 전용은 아니지만 일반 개발·보안 도구를 직접 실행(또는 규칙 추가)해 암호 흔적 추출","when":"신규 PQC 전용 도구 반입·설치 없이 사내 기존 개발·보안·OS 명령어로 의존성·인증서를 점검하거나, 서버 지원 목록이 아닌 실제 오가는 통신 트래픽(Wireshark·Zeek)과 협상 결과(OpenSSL)를 직접 확인할 때.","examples":"grep · Semgrep(PQC 전용 규칙 추가) · CodeQL(비공개 코드 유료) · Maven/Gradle/npm/pip · OpenSSL CLI/keytool/certutil · Nmap · Wireshark/Zeek · 실행파일 분석 도구","cases":["Maven·Gradle 의존성 트리로 구버전 암호 라이브러리 식별 및 Semgrep PQC 규칙 코드 스캔","OpenSSL s_client·keytool로 TLS 1.3 하이브리드 키 교환 협상 및 인증서 공개키·서명 직접 확인(KISA 부록 B 수록)"]},{"id":3,"title":"운영 관리시스템 조회","definition":"별도 실행·스캔 없이 이미 운영 중인 관리 시스템의 기록을 읽기 전용으로 조회","when":"명령어 실행·스캔이 제한되거나 운영 서버 부하를 줄 수 없을 때, 또는 클라우드·키 관리 장비(HSM·KMS)·자산관리대장(CMDB)에서 기존 정책·인증서·소유자 목록을 우선 파악할 때.","examples":"CMDB(자산관리대장) · 사내 인증서 관리시스템 · AWS Config(AWS PQC Readiness Scanner 공개 예제 — ALB·NLB·API Gateway) · KMS/HSM 관리 콘솔 · 기존 보안관제·SIEM·점검 기록","cases":["AWS 환경에서 AWS Config 규칙으로 ALB·NLB·API Gateway TLS 정책 준수 여부 평가","KAIT 국내 10개 기관 조사에서 기존 자산대장·네트워크 구성도를 출발점으로 현장 대조(CSA 정식판 V1도 HSM·KMS·인증서 로그 우선 조회 권고)"]},{"id":4,"title":"LLM·AI 기반 분석","definition":"외부 또는 내부망 AI로 코드·문서의 암호 사용 맥락을 분석하거나 도구를 조합 실행","when":"외부 AI 사용 승인 또는 내부망 로컬 LLM 환경에서 기존 스캐너가 놓치는 감싼 함수·다중 파일 호출 관계·설정 참조 맥락을 보조 해석할 때(단독 증빙 불가, 원본 코드·설정 교차 검증 필수).","examples":"외부 범용 AI(Claude Code · Codex · Gemini) · 내부망 로컬 LLM(Qwen · Llama · Kimi 등 + 코드 실행 도구 결합) · 실험용 AI 에이전트(Snyk agentic-cbom-toolkit[오픈소스·실험])","cases":["Snyk 연구팀이 라이브러리·코드·통신 도구를 AI 에이전트로 연계해 CBOM을 생성하는 실험 도구 공개","학계에서 온프레미스 다중 LLM 기반 암호 패키지 식별 연구 진행(국내 금융·공공 상용 완료 사례는 아직 미확인)"]},{"id":5,"title":"수동 검토·공급사 확인","definition":"자동 도구와 시스템 기록이 닿지 않는 영역을 직접 열람하거나 제조사에 확인","when":"전용 분석 도구가 없는 OS·DB 설정을 확인해야 하거나, 고객사도 소스코드를 볼 수 없는 외주·상용 보안장비(HSM·방화벽·VPN·패키지)의 암호 사용 현황과 PQC 지원 계획을 파악할 때.","examples":"설계서 · 네트워크 구성도 · OS/DB/웹서버 설정 파일 직접 열람 · KISA 가이드 부록 B 자가점검표 · 제조사 질의서·기술자료·공급사 CBOM 확인","cases":["KAIT 10개 기관 조사에서 전용 도구가 없는 OS·DBMS(TDE) 설정을 5일간 현장 수동 확인해 엑셀 목록 작성","드림시큐리티 실증에서 자동 도구 실행 불가·공백 구간을 문서·코드·설정 직접 확인으로 보완"]}],"groups":{"A":"외부 통신·인증서 점검형","B":"코드·설정·파일 정적 스캔형","C":"실행 중 관찰형","D":"통합 관리형"},"origins":["국내","글로벌","오픈소스"],"marks":{"●":"지원","○":"일부·조건부 지원","-":"비대상 또는 공개 근거 미확인"},"axes":[{"id":"network","easy":"서버 통신","tech":"네트워크 통신","short":"통신"},{"id":"code","easy":"코드와 라이브러리","tech":"소스코드·의존성","short":"코드"},{"id":"config","easy":"서버·클라우드 설정","tech":"서버·클라우드 설정","short":"설정"},{"id":"file","easy":"파일과 이미지","tech":"파일·컨테이너","short":"파일"},{"id":"runtime","easy":"실행 중인 동작","tech":"실행 중 관찰","short":"실행"},{"id":"cert","easy":"인증서 정보","tech":"인증서 분석","short":"인증서"},{"id":"cbom","easy":"암호 목록 파일","tech":"CBOM 입출력","short":"CBOM"},{"id":"usage","easy":"결과 활용","tech":"주요 활용 기능","short":"활용"}],"records":[{"no":"01","group":"국내","name":"이스트 PQC 체크(Remedy)","vendor":"이스트시큐리티","use":"서버의 PQC 키 교환 점검","mode":"무상 배포","license":"권리 유보","badge":"","f":[{"mark":"●","easy":"서버 접속","tech":"TLS·SSH"},{"mark":"-","easy":"","tech":""},{"mark":"○","easy":"서버 설정","tech":"Linux 설정"},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"기본 선택 확인","tech":"키 교환 선택·지원"}],"input":"TLS·SSH 서버 또는 Linux의 OpenSSL·OpenSSH 버전과 설정","output":"키 교환 지원 여부, 기본 선택 여부와 사유를 담은 JSON·CSV","pros":"Windows와 Linux에서 실행합니다. 서버가 지원해도 기본으로 선택하지 않는 경우를 구분합니다.","limits":"Linux에서만 OpenSSL·OpenSSH 설정을 확인합니다. 원격 검사에서 인증서와 서명 알고리즘, QUIC, STARTTLS는 제외됩니다. 전용 배포판과 Remedy 본체의 버전도 구분해야 합니다.","care":"공개 배포와 소스 이용 조건은 별개입니다. 수정·재배포·제품 포함 권한은 별도로 확인합니다.","refs":[["공식 무상 배포 안내","https://estsecurity.stibee.com/p/80"],["공식 다운로드","https://www.estsecurity.com/public/security-center/download"],["키 교환 검사","https://github.com/ESTsecurity/remedy/blob/v1.40.0/docs/%EC%9C%84%ED%98%91%EB%B3%84-%EC%95%88%EB%82%B4.md#pqc-kex"],["결과 명세","https://github.com/ESTsecurity/remedy/blob/v1.40.0/docs/remedy-net/kex-report.schema.json"],["라이선스","https://github.com/ESTsecurity/remedy/blob/v1.40.0/LICENSE"]],"role":"A","basis":"문서·코드 확인","aliases":["이스트시큐리티","PQC Check"]},{"no":"02","group":"글로벌","name":"DigiCert Quantum Central","vendor":"DigiCert","use":"인증서와 키 교환 구분","mode":"웹 콘솔 계약","license":"상용","badge":"","f":[{"mark":"●","easy":"서버 접속","tech":"키 교환 점검"},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"정밀 분석","tech":"공개키·발급자 서명"},{"mark":"●","easy":"불러오기","tech":"CBOM 입력"},{"mark":"●","easy":"담당자 배정","tech":"자산별 조치 배정"}],"input":"통신 엔드포인트·인증서·기존 CBOM","output":"키 교환, 인증서 주체의 공개키, 발급자 서명별 현황과 조치 항목","pros":"세 항목의 상태를 구분해 담당자에게 조치를 연결할 수 있습니다.","limits":"기존 CBOM을 가져오는 기능이 확인됩니다. 내보내기 여부는 확인되지 않았습니다. 수집한 자산 기준입니다. 소스코드 줄 단위 분석은 별도로 확인해야 합니다.","care":"도입 계약에서 대행·결과 재제공·재배포 권한 확인","refs":[["대시보드","https://docs.digicert.com/zf/quantum-central/check-crypto-posture/read-your-dashboard.html"],["자산 목록","https://docs.digicert.com/en/quantum-central/check-crypto-posture/review-your-inventory.html"],["인증서 가져오기","https://docs.digicert.com/en/quantum-central/build-your-inventory/import-certificates.html"]],"role":"A","basis":"업체 공개자료 기준","aliases":[]},{"no":"03","group":"글로벌","name":"Cloudflare Radar","vendor":"Cloudflare","use":"브라우저·사이트 접속 확인","mode":"공개 웹","license":"웹 이용약관","badge":"","f":[{"mark":"●","easy":"서버 접속","tech":"웹 키 교환"},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"연결 상태 확인","tech":"브라우저·호스트"}],"input":"현재 브라우저 또는 공개 호스트명과 포트","output":"해당 연결 구간의 PQC 키 교환 표시","pros":"설치 없이 브라우저와 지정 사이트의 결과를 따로 확인합니다.","limits":"공개 웹 화면에서 확인되는 연결 구간을 기준으로 합니다. 프록시 뒤의 원본 서버나 조직 전체의 상태까지 알 수는 없습니다.","care":"서비스 약관 확인 전 자동 조회·고객 자료 제출·결과 재판매 보류","refs":[["Radar 공개 화면","https://radar.cloudflare.com/post-quantum"]],"role":"A","basis":"업체 공개자료 기준","aliases":[]},{"no":"04","group":"글로벌","name":"AWS PQC Readiness Scanner","vendor":"AWS","use":"클라우드 TLS 정책 점검","mode":"AWS Config","license":"공개 예제","badge":"","f":[{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"클라우드 정책","tech":"ALB·NLB·API Gateway"},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"정책 판정","tech":"TLS 정책 준수"}],"input":"ALB·NLB·API Gateway의 TLS 정책","output":"AWS 리소스별 정책 준수 여부","pros":"AWS Config를 활용해 클라우드의 기존 설정 점검을 자동화합니다.","limits":"AWS는 이 예제의 준비도 평가에서 CloudFront 배포를 제외합니다. API Gateway는 리전·프라이빗 REST API와 HTTP·WebSocket API(v2)가 대상입니다. 정책 준수 결과만으로 실제 연결에서 선택한 키 교환 방식을 알 수 없습니다.","care":"구성 예제의 이용 조건과 클라우드 사용 권한 별도 확인","refs":[["AWS 구성 예제","https://aws.amazon.com/blogs/security/automating-post-quantum-cryptography-readiness-using-aws-config/"]],"role":"A","basis":"문서·코드 확인","aliases":["APIGW","AWS Config"]},{"no":"05","group":"오픈소스","name":"testssl.sh","vendor":"testssl","use":"TLS 서버의 그룹 지원 확인","mode":"셸 CLI","license":"GPL-2.0","badge":"","f":[{"mark":"●","easy":"서버 접속","tech":"TLS"},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"키 크기·서명","tech":"키 크기·서명 알고리즘"},{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"지원 여부 확인","tech":"하이브리드 그룹"}],"input":"점검을 허가받은 TLS 서비스","output":"인증서 키 크기·서명 알고리즘, 키 교환 그룹 지원 정보와 TLS 점검 보고서","pros":"기존 TLS 상태와 하이브리드 키 교환 지원을 함께 살핍니다.","limits":"브랜치와 암호 라이브러리에 따라 지원 범위가 달라질 수 있습니다. 인증서 항목과 하이브리드 키 교환 지원 여부는 구분해서 해석합니다.","care":"결합·배포 시 적용 범위와 대응 소스 제공 의무 검토","refs":[["3.3dev 변경 기록","https://github.com/testssl/testssl.sh/blob/3.3dev/CHANGELOG.md"],["서버 인증서 항목","https://testssl.sh/doc/testssl.1.html"]],"role":"A","basis":"문서·코드 확인","aliases":[]},{"no":"06","group":"글로벌","name":"IBM Quantum Safe Explorer","vendor":"IBM","use":"코드의 암호 의존성 분석","mode":"VS Code·CLI","license":"상용","badge":"","f":[{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"코드 스캔","tech":"코드·의존성"},{"mark":"-","easy":"","tech":""},{"mark":"○","easy":"바이너리·파일","tech":"클래스·JAR"},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"저장","tech":"CBOM 출력"},{"mark":"●","easy":"위치 추적","tech":"코드 줄 추적"}],"input":"프로젝트 소스와 선택한 Java 클래스·JAR 파일","output":"코드 위치, Findings JSON, CSV와 CBOM","pros":"코드의 어느 줄에서 암호 의존성이 생겼는지 검토할 수 있습니다.","limits":"CBOM 출력 버전은 명시되지 않았습니다. 분석 깊이는 언어별로 다릅니다. 클래스·JAR은 선택한 Java 분석 범위에 한정됩니다.","care":"도입 계약에서 대행·결과 재제공·재배포 권한 확인","refs":[["제품 개요","https://www.ibm.com/docs/en/quantum-safe/quantum-safe-explorer/2.x?topic=quantum-safe-explorer-overview"],["CLI 결과","https://www.ibm.com/docs/en/quantum-safe/quantum-safe-explorer/2.x?topic=cli-accessing-quantum-safe-explorer-scan-results"],["VS Code 결과","https://www.ibm.com/docs/en/quantum-safe/quantum-safe-explorer/2.x?topic=viewing-scan-results-in-quantum-safe-explorer-visual-studio-code-extension"]],"role":"B","basis":"업체 공개자료 기준","aliases":[]},{"no":"07","group":"오픈소스","name":"PQ-Proof","vendor":"g1mn · 국내","use":"전환 전후 코드 비교","mode":"로컬 CLI 0.17.0","license":"MIT (코드)","badge":"","f":[{"mark":"○","easy":"서버 접속","tech":"TLS 옵션"},{"mark":"●","easy":"코드 스캔","tech":"소스 패턴"},{"mark":"●","easy":"설정 파일","tech":"설정 패턴"},{"mark":"○","easy":"지정 파일","tech":"지정 파일"},{"mark":"-","easy":"","tech":""},{"mark":"○","easy":"키·서명 확인","tech":"체인별 키·서명"},{"mark":"●","easy":"저장","tech":"1.7 출력"},{"mark":"●","easy":"코드 전후 비교","tech":"소스 변경 비교"}],"input":"변경 전후의 코드·설정 한 쌍 또는 단일 폴더, 선택 사항으로 TLS 대상","output":"전후 차이의 근거를 담은 HTML·JSON, CSV·SARIF와 CycloneDX 1.7","pros":"인증서 체인별 키와 서명 정보를 변경 전후의 코드 근거와 함께 보여 줍니다.","limits":"서버 접속은 선택 기능이며 파일 검사는 지정한 자료에 한정됩니다. 발급자 서명을 따로 판정하는지, 일반 바이너리 분석과 원격 SSH 검사를 지원하는지는 미확인입니다. 패턴 분석은 간접 호출을 놓칠 수 있습니다.","care":"코드 고지를 보존하고 별도 조건의 인용문·글꼴·시험 자료를 분리","refs":[["출력 명세","https://github.com/g1mn/pqproof/blob/v0.17.0/guide/outputs.md"],["변경 기록","https://github.com/g1mn/pqproof/blob/v0.17.0/CHANGELOG.md"],["라이선스","https://github.com/g1mn/pqproof/blob/v0.17.0/README.md#license"],["스캔 코드","https://github.com/g1mn/pqproof/blob/v0.17.0/scan/cbom-scan.sh"],["0.17.0 배포","https://github.com/g1mn/pqproof/releases/tag/v0.17.0"],["시험 자료 고지","https://github.com/g1mn/pqproof/blob/v0.17.0/scan/kat/NOTICE"]],"role":"B","basis":"문서·코드 확인","aliases":[]},{"no":"08","group":"오픈소스","name":"ACDI","vendor":"vral-parmar","use":"두 암호 자산 명세 비교","mode":"CLI","license":"MIT","badge":"","f":[{"mark":"●","easy":"서버 접속","tech":"TLS"},{"mark":"●","easy":"코드 스캔","tech":"코드·의존성"},{"mark":"●","easy":"설정 파일","tech":"설정 스캔"},{"mark":"●","easy":"바이너리·파일","tech":"바이너리"},{"mark":"-","easy":"","tech":""},{"mark":"○","easy":"목록·탐지","tech":"인증서 탐지"},{"mark":"●","easy":"저장·불러오기","tech":"1.7 출력·비교 입력"},{"mark":"●","easy":"두 목록 비교","tech":"두 CBOM 비교"}],"input":"코드·의존성·설정·인증서·바이너리·TLS 또는 비교할 두 CBOM","output":"CycloneDX 1.7, SARIF, HTML과 두 명세의 차이","pros":"여러 환경을 점검하고 저장한 두 CBOM의 차이를 비교할 수 있습니다.","limits":"명세를 불러오는 용도는 기존 CBOM 두 개의 차이 비교입니다. 바이너리에 남은 흔적만으로 실제 실행을 입증할 수 없습니다. 인증서 공개키와 발급자 서명을 분리하는지도 미확인입니다.","care":"코드와 실질적 복제물에 저작권·허가문 유지","refs":[["공식 저장소","https://github.com/vral-parmar/acdi"]],"role":"B","basis":"문서·코드 확인","aliases":[]},{"no":"09","group":"오픈소스","name":"Torvon","vendor":"TorvonHQ","use":"오프라인 소스 점검","mode":"오프라인 CLI","license":"Apache-2.0","badge":"","f":[{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"코드 스캔","tech":"소스 트리"},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"저장","tech":"CBOM 출력"},{"mark":"●","easy":"검토 항목 정리","tech":"PQC 검토 항목"}],"input":"소스코드 디렉터리","output":"암호 자산 목록, PQC 검토 항목과 CBOM","pros":"인터넷 연결이 없는 환경에서 소스코드를 분석할 수 있습니다.","limits":"CBOM 출력 버전은 확인되지 않았습니다. 실제 서비스가 선택한 키 교환이나 실행 중의 사용 근거는 별도로 확인해야 합니다.","care":"라이선스 동봉, 변경 표시, 해당 NOTICE와 귀속 고지 유지","refs":[["공식 저장소","https://github.com/TorvonHQ/torvon"]],"role":"B","basis":"문서·코드 확인","aliases":[]},{"no":"10","group":"오픈소스","name":"CBOMkit","vendor":"PQCA","use":"명세 생성과 정책 판정","mode":"2.x 웹·3.x 베타 CLI","license":"Apache-2.0","badge":"PQCA 제품군","f":[{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"코드 스캔","tech":"소스 저장소"},{"mark":"●","easy":"설정 파일","tech":"설정 스캔"},{"mark":"○","easy":"도커·파일","tech":"3.x 폴더·이미지"},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"저장·불러오기","tech":"CBOM 입출력"},{"mark":"●","easy":"정책 판정","tech":"정책 통과 판정"}],"input":"저장소·폴더·컨테이너 이미지 또는 기존 CBOM","output":"CycloneDX 명세와 정책 통과 여부","pros":"검사한 결과나 기존 CBOM을 자체 정책과 대조할 수 있습니다.","limits":"2.5.0 웹과 3.0.0 베타 CLI는 입력 방식과 정책 엔진이 다릅니다. 폴더·이미지 검사는 3.x 베타 기준입니다.","care":"라이선스 동봉, 변경 표시, 해당 NOTICE와 귀속 고지 유지","refs":[["공식 저장소","https://github.com/cbomkit/cbomkit"],["2.x 문서","https://github.com/cbomkit/cbomkit/tree/2.x"],["릴리스 기록","https://github.com/cbomkit/cbomkit/releases"]],"role":"B","basis":"문서·코드 확인","aliases":[]},{"no":"11","group":"오픈소스","name":"Sonar Cryptography","vendor":"CBOMkit","use":"코드의 암호 호출 추적","mode":"분석 플러그인","license":"Apache-2.0","badge":"PQCA 제품군","f":[{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"코드 스캔","tech":"Java, Python, C#"},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"저장","tech":"CBOM 생성"},{"mark":"●","easy":"위치 추적","tech":"변수·인자 추적"}],"input":"기본 빌드에서 Java·Python·C# 소스코드","output":"호출 위치, 알고리즘 관계와 CBOM","pros":"구문을 분석해 변수와 일부 인자의 흐름을 추적합니다.","limits":"기본 빌드에서 Java·Python·C#의 구문과 호출 위치를 분석합니다. Go·C/C++에는 별도 빌드가 필요합니다. 호스트 제품의 이용 조건도 따로 확인해야 합니다.","care":"라이선스 동봉, 변경 표시, 해당 NOTICE와 귀속 고지 유지","refs":[["2.1.0 빌드 조건","https://github.com/cbomkit/sonar-cryptography/releases/tag/2.1.0"],["공식 저장소","https://github.com/cbomkit/sonar-cryptography"]],"role":"B","basis":"문서·코드 확인","aliases":["SonarQube"]},{"no":"12","group":"오픈소스","name":"CBOMkit-theia","vendor":"CBOMkit","use":"이미지 속 인증서·키 탐지","mode":"로컬 CLI","license":"Apache-2.0","badge":"PQCA 제품군","f":[{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"○","easy":"서버 설정","tech":"OpenSSL 설정"},{"mark":"●","easy":"도커·파일","tech":"폴더·OCI 이미지"},{"mark":"-","easy":"","tech":""},{"mark":"○","easy":"목록·탐지","tech":"인증서 탐지"},{"mark":"●","easy":"저장","tech":"1.6·1.7 생성"},{"mark":"●","easy":"키 목록 정리","tech":"키 메타데이터"}],"input":"로컬 폴더·OCI 이미지·OpenSSL 설정","output":"인증서와 키의 메타데이터, CycloneDX 1.6·1.7 생성·보강","pros":"컨테이너 이미지 내부의 인증서와 키 파일까지 정리할 수 있습니다.","limits":"설정 검사는 OpenSSL에 한정됩니다. 기존 명세를 보강할 수도 있습니다. 파일만으로 실제 연산을 확인할 수는 없습니다. 키 저장소 전체나 인증서 공개키와 발급자 서명의 분리 여부는 확인되지 않았습니다.","care":"라이선스 동봉, 변경 표시, 해당 NOTICE와 귀속 고지 유지","refs":[["공식 저장소","https://github.com/cbomkit/cbomkit-theia"]],"role":"B","basis":"문서·코드 확인","aliases":["Theia"]},{"no":"13","group":"오픈소스","name":"cdxgen","vendor":"OWASP cdxgen","use":"의존성과 암호 자산 연결","mode":"CLI 고급 옵션","license":"Apache-2.0","badge":"","f":[{"mark":"○","easy":"통신 관찰","tech":"TLS 관찰"},{"mark":"○","easy":"코드 스캔","tech":"JS·TS"},{"mark":"-","easy":"","tech":""},{"mark":"○","easy":"키 저장소","tech":"Java 키 저장소"},{"mark":"○","easy":"실행 중 감시","tech":"TLS·라이브러리"},{"mark":"○","easy":"목록·탐지","tech":"인증서 탐지"},{"mark":"●","easy":"저장","tech":"1.6·1.7 출력"},{"mark":"●","easy":"의존성 연결","tech":"의존성·암호 연계"}],"input":"JS·TS 소스, Java 키 저장소와 실행 환경","output":"인증서와 암호 사용 정보가 포함된 CycloneDX 1.6·1.7","pros":"코드 의존성과 암호 자산을 연결하고 실행 중의 TLS와 라이브러리를 관찰합니다.","limits":"JS·TS 암호 사용과 Java 키 저장소가 확인 범위입니다. 인증서 공개키와 발급자 서명 구분은 미확인입니다. 관찰 환경과 권한에 따라 범위가 달라집니다. 실행 중의 TLS 관찰을 별도 서버에 대한 직접 접속 검사로 해석할 수 없습니다.","care":"라이선스 동봉, 변경 표시, 해당 NOTICE와 귀속 고지 유지","refs":[["고급 기능 문서","https://github.com/cdxgen/cdxgen/blob/master/docs/ADVANCED.md"]],"role":"B","basis":"문서·코드 확인","aliases":[]},{"no":"14","group":"국내","name":"아이티센 EdgeCS","vendor":"아이티센피엔에스","use":"실행 중인 라이브러리 식별","mode":"구축 문의","license":"상용","badge":"","f":[{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"○","easy":"실행 중 감시","tech":"프로세스 관찰"},{"mark":"-","easy":"","tech":""},{"mark":"○","easy":"목록 관리","tech":"CBOM 목록"},{"mark":"●","easy":"사용 목록 정리","tech":"프로세스별 목록"}],"input":"실행 중인 프로세스의 암호 라이브러리","output":"암호 자산 목록과 CBOM 형태의 인벤토리","pros":"운영 중인 업무와 관련된 암호 라이브러리를 자동으로 식별한다고 소개합니다.","limits":"CBOM 목록을 만든다는 설명은 있으나 표준 파일 입출력이나 별도 파일 스캔은 확인되지 않았습니다. 라이브러리를 메모리에 올린 경우와 실제로 호출한 경우를 구분하는지, 어떤 운영체제를 지원하는지 확인되지 않았습니다.","care":"도입 계약에서 대행·결과 재제공·재배포 권한 확인","refs":[["공식 발표","https://itcen.com/user/bbs/BD_selectBbs.do?q_bbsDocNo=20260727100336210&q_bbsSn=1020"],["연계 발표","https://www.inspien.co.kr/pressrelease/?bmode=view&idx=177320554"]],"role":"C","basis":"업체 공개자료 기준","aliases":["엣지CS","Edge CS"]},{"no":"15","group":"오픈소스","name":"DynamicCBOM","vendor":"베른대학교","use":"실제 OpenSSL 호출 확인","mode":"Linux 연구 도구","license":"MIT","badge":"","f":[{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"○","easy":"실행 중 감시","tech":"Linux OpenSSL"},{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"저장","tech":"1.6 출력"},{"mark":"●","easy":"호출 기록","tech":"OpenSSL 호출"}],"input":"허가받은 Linux 환경의 OpenSSL 실행 기록","output":"관찰된 호출 근거를 담은 CycloneDX 1.6","pros":"단순 설치와 실제로 관찰된 암호 호출을 구분합니다.","limits":"Linux의 OpenSSL 호출을 대상으로 하는 연구용 도구입니다. 실행 관찰 권한이 필요합니다. 관찰 시간 동안 실행되지 않은 경로의 사용 여부는 판단할 수 없습니다.","care":"코드와 실질적 복제물에 저작권·허가문 유지","refs":[["연구 저장소","https://github.com/SEG-UNIBE/DynamicCBOM"]],"role":"C","basis":"문서·코드 확인","aliases":[]},{"no":"16","group":"국내","name":"라온 Key# PQC Scanner","vendor":"라온시큐어","use":"여러 환경의 암호 자산 점검","mode":"신청·구축 협의","license":"상용","badge":"","f":[{"mark":"●","easy":"서버 접속","tech":"TLS 그룹"},{"mark":"●","easy":"코드 스캔","tech":"소스 분석"},{"mark":"●","easy":"서버 설정","tech":"호스트 설정"},{"mark":"●","easy":"바이너리·파일","tech":"바이너리"},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"○","easy":"저장·불러오기","tech":"구축판 1.6 입출력"},{"mark":"●","easy":"이력 관리","tech":"신규·해결·재발"}],"input":"허가한 호스트·통신·파일·소스코드","output":"맞춤 보고서. 구축판은 PDF·Excel과 CycloneDX 1.6 입출력을 소개합니다.","pros":"여러 곳에서 찾은 암호 자산과 조치 이력(신규·해결·재발)을 한 화면에서 추적한다고 설명합니다.","limits":"CycloneDX 1.6 입출력은 구축판 소개 기준입니다. 신청형 점검의 결과물과 언어별 분석 범위는 협의가 필요합니다. 인증서의 세부 분석 항목은 확인되지 않았습니다.","care":"도입 계약에서 대행·결과 재제공·재배포 권한 확인","refs":[["제품 소개","https://www.raon.com/ko/solution/scanner"],["점검 신청","https://www.raon.com/ko/event/scanner"],["적용 범위","https://www.raon.com/ko/insight/view/112"]],"role":"D","basis":"업체 공개자료 기준","aliases":["라온시큐어"]},{"no":"17","group":"국내","name":"한컴 엑사임스","vendor":"한컴위드","use":"암호 자산과 업무 영향 관리","mode":"구축 문의","license":"상용","badge":"","f":[{"mark":"○","easy":"통신 정보","tech":"TLS 정보"},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"○","easy":"목록·탐지","tech":"인증서 목록"},{"mark":"○","easy":"목록 관리","tech":"CBOM 목록"},{"mark":"●","easy":"업무 영향 분석","tech":"교체 영향 분석"}],"input":"서버와 서비스의 인증서·TLS·암호 모듈 정보","output":"사용 위치, 교체 우선순위와 CBOM 목록","pros":"IT 자산에 암호 사용 정보를 연결해 업무별 교체 영향을 파악하는 제품으로 소개됩니다.","limits":"인증서 목록 관리가 소개되며 공개키와 발급자 서명을 나눠 분석하는지는 미확인입니다. 직접 통신 협상과 파일 자동 수집의 범위, CBOM 교환 형식과 버전은 확인되지 않았습니다.","care":"도입 계약에서 대행·결과 재제공·재배포 권한 확인","refs":[["제품 소개서 · 14쪽","https://hancomwith.com/secure/img/HancomxAIMS.pdf#page=14"]],"role":"D","basis":"업체 공개자료 기준","aliases":["Hancom","xAIMS"]},{"no":"18","group":"국내","name":"삼성SDS S-CAPE","vendor":"삼성SDS","use":"코드와 실행 근거 연결","mode":"사내 기술 공개","license":"미공개","badge":"외부 판매 미확인","f":[{"mark":"●","easy":"통신 관찰","tech":"서비스 통신"},{"mark":"●","easy":"코드 스캔","tech":"코드·빌드"},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"실행 중 감시","tech":"런타임 관찰"},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"근거 연결","tech":"구현체별 근거"}],"input":"소스코드·빌드 정보·실행 기록·서비스 통신","output":"구현체와 발견 근거를 연결한 암호 자산 목록","pros":"정적 분석 결과와 실행 중 관찰한 사실을 함께 설명합니다.","limits":"빌드 정보 활용과 별도 파일 스캐너의 범위는 구분해야 합니다. 외부 판매와 다운로드 경로가 확인되지 않은 기술 사례입니다. 자산 목록의 파일 형식이나 인증서 세부 항목도 미확인입니다.","care":"이용권과 외부 제공 여부 확인 전 재사용 보류","refs":[["삼성SDS 기술 글","https://www.samsungsds.com/kr/research-blog/pqc-migration-crypto-inventory.html"],["NIST 참고 자료","https://www.nccoe.nist.gov/sites/default/files/2023-12/pqc-migration-nist-sp-1800-38b-preliminary-draft.pdf#page=49"]],"role":"D","basis":"문서·코드 확인","aliases":[]},{"no":"19","group":"글로벌","name":"SandboxAQ AQtive Guard","vendor":"SandboxAQ","use":"여러 수집 결과의 통합 관리","mode":"콘솔·수집기","license":"상용","badge":"","f":[{"mark":"●","easy":"통신 관찰","tech":"통신 세션"},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"도커·파일","tech":"실행 파일·이미지"},{"mark":"●","easy":"실행 중 감시","tech":"암호 연산 관찰"},{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"불러오기","tech":"1.4·1.6 입력"},{"mark":"●","easy":"이력 관리","tech":"출처·시각 추적"}],"input":"실행 파일·컨테이너 이미지·관찰 기록·기존 CBOM","output":"자산·세션·연산 목록과 CSV","pros":"수집한 정보의 출처와 시각을 함께 확인하고 다른 도구의 CBOM을 합칠 수 있습니다.","limits":"직접 소스 분석과 인증서 세부 판정 범위는 별도로 확인해야 합니다. 가져오기 문서에는 1.4와 1.6이 나옵니다. CSV 내보내기와 CBOM 내보내기는 구분해야 하며 키 저장소 내부의 분석 범위도 제한됩니다.","care":"도입 계약에서 대행·결과 재제공·재배포 권한 확인","refs":[["파일 검사","https://docs.aqtiveguard.com/data-sources/aqg-file-inspector/"],["자산 목록","https://docs.aqtiveguard.com/inventory/"],["CBOM 입력","https://docs.aqtiveguard.com/data-sources/cbom/"],["지원 형식","https://docs.aqtiveguard.com/data-sources/aqg-filesystem-scanner/supported-formats/"],["결과 내보내기","https://docs.aqtiveguard.com/exports/"]],"role":"D","basis":"업체 공개자료 기준","aliases":[]},{"no":"20","group":"글로벌","name":"Keyfactor AgileSec","vendor":"Keyfactor","use":"전환 준비 현황 관리","mode":"구축·서비스 계약","license":"상용","badge":"","f":[{"mark":"●","easy":"통신 관찰","tech":"센서 수집"},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"-","easy":"","tech":""},{"mark":"●","easy":"저장·불러오기","tech":"1.6·1.7 입출력"},{"mark":"●","easy":"준비 현황 관리","tech":"준비도 대시보드"}],"input":"센서 수집 정보 또는 CycloneDX 1.6·1.7 JSON/XML","output":"준비도 대시보드, CSV와 1.6·1.7 JSON을 담은 ZIP 파일","pros":"여러 출처의 자산을 모아 준비 현황을 확인하고 명세로 내보낼 수 있습니다.","limits":"설정과 파일의 직접 검사, 실제 호출 관찰과 인증서 세부 판정은 공개 자료로 확정하지 않았습니다. 구축형의 가져오기 문서와 서비스형의 내보내기 문서가 다릅니다. 출력 방식에 따라 위치 정보가 줄어들 수 있습니다.","care":"도입 계약에서 대행·결과 재제공·재배포 권한 확인","refs":[["구축형 입력","https://docs.keyfactor.com/agilesec/latest/agilesec-on-prem/cyclonedx-cbom-connector-guide"],["서비스형 출력","https://docs.keyfactor.com/agilesec/latest/agilesec-saas/cbom-export-guide"],["대시보드","https://docs.keyfactor.com/agilesec/latest/agilesec-saas/agilesec-advanced-dashboards"],["릴리스 노트","https://docs.keyfactor.com/agilesec/3.5/agilesec-3-4-release-notes"]],"role":"D","basis":"업체 공개자료 기준","aliases":[]}],"companions":[{"name":"지란지교시큐리티 Q-Shift Discovery","reason":"2026년 12월 인터뷰에서 2027년 1월 출시 목표로 소개됐습니다. 출시 일정은 계획 기준입니다.","refs":[["CTO 인터뷰","https://news.mtn.co.kr/article/2026122314191916222"]]},{"name":"크립토랩 HEaaN PQC","reason":"진단 범위를 협의하는 컨설팅 서비스를 별도로 소개합니다. 이 서비스는 독립 실행 도구 수에 포함하지 않았습니다.","refs":[["서비스 소개","https://www.cryptolab.co.kr/products/heaan-pqc/"]]}],"approach":{"title":"주요 레퍼런스로 본 현장 진단 접근 및 향후 방향","lead":"국내외 공식 가이드와 실제 수행 사례를 확인한 결과, 단일 진단도구나 단일 방법만으로 조직 전체의 암호자산을 파악할 수 없다는 점이 공통으로 나타납니다.","refs":[{"name":"KISA 민간 PQC 전환 가이드(초안)","period":"2026.12","summary":"암호자산이 코드·운영·통신·하드웨어에 분산돼 있어 단일 도구·방법으로 전체 파악 불가. 기존 자산대장·구성도에서 시작해 환경·목적에 맞는 도구를 선별하고, ‘지원 여부’와 ‘실제 사용(설정·통신)’을 대조하며, 확인 불가 항목은 ‘미확인’으로 관리할 것을 권고.","summaryMd":"암호자산이 코드·운영·통신·하드웨어에 분산돼 있어 **단일 도구·방법으로 전체 파악 불가**. 기존 자산대장·구성도에서 시작해 환경·목적에 맞는 도구를 선별하고, ‘지원 여부’와 ‘실제 사용(설정·통신)’을 대조하며, 확인 불가 항목은 **`미확인`**으로 관리할 것을 권고.","links":[["KISA 초안 (pp.18–20, 54–55, 85)","https://seed.kisa.or.kr/kisa/Board/230/detailView.do"]]},{"name":"KAIT 국내 10개 기관 현장조사","period":"2026","summary":"기관별 5일 현장조사에서 인프라 전용 자동 분석 도구가 없어 OS·DBMS는 수동 점검하고, 파악이 어려운 외부 연계 구간은 담당자와 구성도·자산목록을 대조한 뒤 패킷 분석을 병행해 엑셀 목록으로 정리.","summaryMd":"기관별 5일 현장조사에서 인프라 전용 자동 분석 도구가 없어 **OS·DBMS는 수동 점검**하고, 파악이 어려운 외부 연계 구간은 **담당자와 구성도·자산목록을 대조한 뒤 패킷 분석**을 병행해 엑셀 목록으로 정리.","links":[["아이티데일리 (2026.12.09)","https://www.itdaily.kr/news/articleView.html?idxno=243562"]]},{"name":"드림시큐리티 스테이징 실증","period":"2026","summary":"기존 구성도에는 알고리즘·라이브러리까지 안 적혀 있어 자동 탐색이 필요했으나, 자동 도구만으로는 보안정책 차단·비대상 오탐·외부연동 공백이 발생해 자동 탐색 + 문서·코드·설정 수동 검토를 병행.","summaryMd":"기존 구성도에는 알고리즘·라이브러리까지 안 적혀 있어 자동 탐색이 필요했으나, 자동 도구만으로는 보안정책 차단·비대상 오탐·외부연동 공백이 발생해 **자동 탐색 + 문서·코드·설정 수동 검토를 병행**.","links":[["드림시큐리티 (2026.03.26)","https://dreamsecurity.com/pr/secure/2020"],["아이티데일리 (2026.12.28)","https://www.itdaily.kr/news/articleView.html?idxno=243998"]]},{"name":"삼성SDS S-CAPE","period":"2026","summary":"정적(코드)·동적(실제 실행)·프로토콜(지원 설정)·패킷(실제 트래픽)의 역할이 서로 달라 단일 계층만으로는 부족. 다만 네 가지를 반드시 동시에 적용할 필요는 없으며, 여건에 따라 정적 분석부터 단계적으로 확대하는 방식이 현실적.","summaryMd":"정적(코드)·동적(실제 실행)·프로토콜(지원 설정)·패킷(실제 트래픽)의 역할이 서로 달라 단일 계층만으로는 부족. 다만 **네 가지를 반드시 동시에 적용할 필요는 없으며**, 여건에 따라 정적 분석부터 단계적으로 확대하는 방식이 현실적.","links":[["삼성SDS 기술블로그 (2026.04.17)","https://www.samsungsds.com/kr/research-blog/pqc-migration-crypto-inventory.html"]]},{"name":"해외 주요 가이드 · 감사 (CSA V1 · FS-ISAC · 미국 GAO)","period":"2023–2026","summary":"한 번에 전체를 목록화하려 하지 말고 기존 기록과 핵심 시스템부터 시작하되(CSA V1), 수동만으로도·자동 도구만으로도 완전하지 않으므로(GAO 24개 기관 감사) 조직 환경에 맞는 복수 수단 조합과 교차 대조를 권고(FS-ISAC).","summaryMd":"한 번에 전체를 목록화하려 하지 말고 기존 기록과 핵심 시스템부터 시작하되 *(CSA V1)*, 수동만으로도·자동 도구만으로도 완전하지 않으므로 *(GAO 24개 기관 감사)* **조직 환경에 맞는 복수 수단 조합과 교차 대조**를 권고 *(FS-ISAC)*.","links":[["CSA V1 (pp.14–16)","https://isomer-user-content.by.gov.sg/36/350e4bd5-fa25-4609-8e78-5e159d9da245/CSA%27s%20Quantum-Safe%20Handbook%20V1%20Dtd%2016%20Jul%2026.pdf#page=14"],["FS-ISAC (p.10)","https://www.fsisac.com/hubfs/Knowledge/PQC/InfrastructureInventory.pdf#page=11"],["GAO (pp.22–29)","https://www.gao.gov/assets/gao-27-108740.pdf"]]}],"conclusions":[{"label":"복수 수단의 선별적 조합 적용","text":"실제 PQC 암호자산 진단은 특정 단일 도구 하나로 완결하는 작업이 아니라, 1장의 5대 식별 수단과 2장의 진단도구 중 고객사 환경(보안정책 · 소스 접근 여부 · 운영 영향)과 조사 대상에 맞는 수단을 종합적으로 선별·조합하고, 그 결과를 운영 설정·실제 통신·담당자 및 공급사 확인으로 교차 대조하는 과정입니다.","textMd":"실제 PQC 암호자산 진단은 특정 단일 도구 하나로 완결하는 작업이 아니라, **1장의 5대 식별 수단과 2장의 진단도구 중 고객사 환경(보안정책 · 소스 접근 여부 · 운영 영향)과 조사 대상에 맞는 수단을 종합적으로 선별·조합**하고, 그 결과를 운영 설정·실제 통신·담당자 및 공급사 확인으로 교차 대조하는 과정입니다."},{"label":"향후 자체 진단툴 검토 방향","text":"지금 단계에서 모든 기능을 포괄하는 단일 도구를 미리 설계하기보다, 실제 파일럿 진단을 수행하며 기존 도구·AI·수동 조합으로 충분한 영역과 자체 개발이 필요한 영역을 검증한 뒤 자체 진단툴 설계로 구체화합니다.","textMd":"지금 단계에서 모든 기능을 포괄하는 단일 도구를 미리 설계하기보다, **실제 파일럿 진단을 수행하며 기존 도구·AI·수동 조합으로 충분한 영역과 자체 개발이 필요한 영역을 검증한 뒤** 자체 진단툴 설계로 구체화합니다."}]}}</script>
+<script>
+(function (root) {
+  "use strict";
+  const normalize = s => String(s).normalize("NFKC").toLowerCase().replace(/[\s·.,/()#_–-]/g, "");
+  function create(data) {
+    const {records = [], axes = [], groups = {}, origins = [], sections = []} = data;
+    const ids = new Map(records.map(r => [r.no,r]));
+    const index = new Map(records.map(r => [r.no, normalize([
+      r.no,r.name,r.vendor,...r.aliases,r.group,groups[r.role],r.use,r.mode,r.license,r.badge,r.basis,
+      r.input,r.output,r.pros,r.limits,r.care,...r.f.flatMap((c,i) =>
+        c.mark === "-" ? [] : [c.easy,c.tech,axes[i].easy,axes[i].tech])
+    ].join(" "))]));
+    const areas = axes.slice(0,-1).map(a => a.id);
+    const filters = {query:"", group:"", role:"", basis:"", areas:[]};
+    const options = {group:origins,role:Object.keys(groups),basis:[...new Set(records.map(r => r.basis))],
+      section:sections.map(s => s.id)};
+    const state = {...filters,tech:false,expanded:[],selected:[],comparing:false,section:options.section[0] || ""};
+    const listeners = new Set();
+    const term = () => state.tech ? "tech" : "easy";
+    function text(record, id) {
+      const cell = record.f[axes.findIndex(a => a.id === id)];
+      return cell ? cell[term()] : "";
+    }
+    function get() {
+      const words = state.query.split(/\s+/).map(normalize).filter(Boolean);
+      const visible = records.filter(r => ["role","group","basis"].every(k => !state[k] || r[k] === state[k])
+        && state.areas.every(id => r.f[areas.indexOf(id)].mark !== "-")
+        && words.every(w => index.get(r.no).includes(w)));
+      const counts = Object.fromEntries(options.role.map(id => [id,visible.filter(r => r.role === id).length]));
+      const pair = state.selected.map(no => ids.get(no));
+      const rows = [];
+      if (pair.length === 2) {
+        const line = (id,label,read = r => r[id]) => rows.push({id,label,values:pair.map(read)});
+        line("group","구분"); line("use","대표 용도"); line("mode","이용 방식",r => r.mode+" · "+r.license);
+        line("basis","근거");
+        axes.forEach((a,i) => line(a.id,a[term()],r => (r.f[i].mark+" "+text(r,a.id)).trim()));
+        line("input","입력"); line("output","결과"); line("limits","한계"); line("care","이용 조건");
+      }
+      return {...state,areas:[...state.areas],expanded:[...state.expanded],selected:[...state.selected],
+        visible,counts,pair,rows};
+    }
+    function update(patch) {
+      if (Object.keys(patch).every(k => state[k] === patch[k])) return;
+      Object.assign(state,patch);
+      const view = get();
+      listeners.forEach(fn => fn(view));
+    }
+    function set(patch) {
+      const next = {};
+      for (const [k,v] of Object.entries(patch)) {
+        if (k === "query" && typeof v === "string") next.query = v;
+        else if (k === "tech" && typeof v === "boolean") next.tech = v;
+        else if (k === "areas" && Array.isArray(v) && v.every(id => areas.includes(id))) next.areas = [...new Set(v)];
+        else if (Object.prototype.hasOwnProperty.call(options,k) &&
+                 (options[k].includes(v) || (v === "" && k !== "section"))) next[k] = v;
+        else throw new TypeError("잘못된 필터 또는 섹션 "+k);
+      }
+      update(next);
+    }
+    function toggle(field,no) {
+      const list = state[field], has = list.includes(no);
+      if (!ids.has(no) || (field === "selected" && !has && list.length >= 2)) return false;
+      update({[field]:has ? list.filter(x => x !== no) : [...list,no],
+        ...(field === "selected" ? {comparing:false} : {})});
+      return true;
+    }
+    const api = {get,set,text,reset:() => set(filters),toggleDetail:no => toggle("expanded",no),
+      toggleSelect:no => toggle("selected",no),clearSelection:() => update({selected:[],comparing:false}),
+      compare:(on=true) => update({comparing:Boolean(on && state.selected.length === 2)}),
+      subscribe(fn) { listeners.add(fn); fn(get()); return () => listeners.delete(fn); },
+      bind(doc) {
+        const win = doc.defaultView, clean = [];
+        const listen = (node,name,fn) => {
+          node.addEventListener(name,fn);
+          clean.push(() => node.removeEventListener(name,fn));
+        };
+        const actions = {reset:api.reset,detail:api.toggleDetail,select:api.toggleSelect,clear:api.clearSelection,
+          compare:() => api.compare(),close:() => api.compare(false),tech:() => set({tech:!state.tech})};
+        listen(doc,"click",e => {
+          const b = e.target.closest("[data-pqc-action]");
+          if (b && actions[b.dataset.pqcAction]) actions[b.dataset.pqcAction](b.dataset.no);
+        });
+        listen(doc,"input",e => {
+          const b = e.target, field = b.dataset.pqcFilter;
+          if (field === "areas") set({areas:[...doc.querySelectorAll('[data-pqc-filter="areas"]:checked')].map(n => n.value)});
+          else if (field) set({[field]:field === "tech" ? b.checked : b.value});
+        });
+        const links = [...doc.querySelectorAll("[data-pqc-section]")];
+        clean.push(api.subscribe(v => {
+          links.forEach(a => a.dataset.pqcSection === v.section ? a.setAttribute("aria-current","true") : a.removeAttribute("aria-current"));
+          doc.querySelectorAll("[data-pqc-filter]").forEach(b => {
+            const k = b.dataset.pqcFilter;
+            if (k === "areas") b.checked = v.areas.includes(b.value);
+            else if (k === "tech") b.checked = v.tech;
+            else if (b.value !== v[k]) b.value = v[k];
+          });
+        }));
+        const targets = options.section.map(id => doc.getElementById(id)).filter(Boolean);
+        function scroll() {
+          if (!targets.length) return;
+          const past = targets.filter(t => t.getBoundingClientRect().top <= 110);
+          const end = win.scrollY > 0 && win.innerHeight + win.scrollY >= doc.documentElement.scrollHeight - 2;
+          set({section:(end ? targets[targets.length-1] : past[past.length-1] || targets[0]).id});
+        }
+        function hash() {
+          const id = win.location.hash.slice(1);
+          if (options.section.includes(id)) set({section:id}); else scroll();
+        }
+        listen(win,"hashchange",hash); listen(win,"scroll",scroll); listen(win,"resize",scroll); hash();
+        return () => clean.forEach(fn => fn());
+      }};
+    return api;
+  }
+  if (typeof module !== "undefined" && module.exports) module.exports = {create};
+  else {
+    const data = JSON.parse(root.document.getElementById("pqc-data").textContent);
+    root.PQC = {data,create,app:create(data)};
+  }
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+(() => {
+  "use strict";
+  const { data: d, app } = window.PQC;
+  const $ = (s, node = document) => node.querySelector(s);
+  const all = (s, node = document) => [...node.querySelectorAll(s)];
+  const region = id => $('[data-region="' + id + '"]');
+  const el = (tag, attrs, ...children) => {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
+    node.append(...children.filter(x => x != null));
+    return node;
+  };
+  const link = ([name, url]) => el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, name);
+  const get = (o, p) => p === "." ? o : p.split(".").reduce((v, k) => v == null ? v : v[k], o);
+
+  function fill(root, context) {
+    for (const node of all("[data-href],[data-slot]", root)) {
+      const { slot, href } = node.dataset;
+      if (href && get(context, href)) node.setAttribute("href", get(context, href));
+      if (!slot) continue;
+      const value = get(context, slot);
+      if (value == null && "optional" in node.dataset) node.hidden = true;
+      else if (value == null) throw Error("누락된 표시 항목 " + slot);
+      else node.textContent = value;
+    }
+    for (const list of all("[data-list]", root)) {
+      const template = $("template", list);
+      template.remove();
+      for (const item of get(context, list.dataset.list)) {
+        const frag = template.content.cloneNode(true);
+        fill(frag, item);
+        list.append(frag);
+      }
+    }
+  }
+
+  const model = {
+    meta: { ...d.meta, asOf: d.meta.date },
+    digest: d.meta.digest.map((item, i) => ({
+      no: (i + 1) + "장",
+      title: item.title,
+      sub: item.sub,
+      href: "#" + d.sections[i].id
+    })),
+    chapter1: {
+      title: d.chapters[0],
+      basisNote: d.meta.classification
+    },
+    criteriaList: d.meta.criteriaList,
+    means: d.methods.map(m => ({
+      ...m,
+      no: m.id,
+      name: m.title,
+      cases: m.cases,
+      link: m.id === 1 ? { href: "#tools", label: "2장 20종 비교 보기" } : null
+    })),
+    chapter2: {
+      title: d.chapters[1],
+      lead: d.meta.matrixNote
+    },
+    selectionSteps: d.meta.selectionSteps.map((s, i) => ({
+      ...s,
+      count: ["84개", "53개", "20종"][i],
+      short: ["후보 수집", "직접 진단 분리", "대표 선별"][i]
+    })),
+    footnotes: [
+      { label: "수록 범위", text: d.meta.exception },
+      { label: "읽는 법", text: d.meta.legend },
+      ...d.companions.map(c => ({ label: c.name, text: c.reason }))
+    ],
+    chapter3: {
+      title: d.chapters[2],
+      lead: d.approach.lead
+    },
+    refRows: d.approach.refs.map(r => ({
+      name: r.name,
+      period: r.period,
+      summary: r.summary
+    })),
+    conclusions: d.approach.conclusions
+  };
+
+  fill(document, model);
+  all(".criteria-text").forEach(node => {
+    const parts = node.textContent.split(" / ");
+    if (parts.length < 2) return;
+    node.classList.add("criteria-rules");
+    node.replaceChildren(...parts.map(p => el("span", { class: "criteria-rule" }, el("b", {}, p.slice(0, 1)), el("span", {}, p.slice(1)))));
+  });
+  function splitTop(text) {
+    const out = [""]; let depth = 0;
+    for (const part of text.split(/( · )/)) {
+      if (part === " · " && depth === 0) { out.push(""); continue; }
+      out[out.length - 1] += part;
+      depth += (part.match(/[(]/g) || []).length - (part.match(/[)]/g) || []).length;
+    }
+    return out;
+  }
+  const untag = item => { const m = item.match(/^([^(]+)\[([^\]]+)\]$/); return m ? [m[1], m[2]] : [item, ""]; };
+  const makeTag = item => {
+    const [name, kind] = untag(item), pm = name.match(/^(.+?)(\(.+\))$/);
+    return el("span", { class: "tool-tag" }, pm ? pm[1] : name, pm ? el("small", {}, pm[2]) : null, kind ? el("span", { class: "tag-kind" }, kind) : null);
+  };
+  all(".means-tools-cell").forEach((cell, i) => {
+    const items = splitTop(d.methods[i].examples);
+    if (items.some(x => untag(x)[1])) {
+      const groups = new Map(); let run = [];
+      for (const item of items) {
+        const [name, kind] = untag(item); run.push(name);
+        if (kind) { groups.set(kind, [...(groups.get(kind) || []), ...run]); run = []; }
+      }
+      for (const [kind, names] of groups) {
+        cell.append(el("div", { class: "tool-group-row" },
+          el("span", { class: "tool-group-label" }, kind),
+          el("div", { class: "tool-tags" }, ...names.map(makeTag))
+        ));
+      }
+    } else {
+      cell.append(el("div", { class: "tool-tags" }, ...items.map(makeTag)));
+    }
+  });
+  all('[data-action="print"]').forEach(b => { b.onclick = () => window.print(); });
+  all(".tablenotes li").slice(-2).forEach((li, i) => li.append(" ", ...d.companions[i].refs.map(link)));
+  all(".ref-links").forEach((box, i) => box.replaceChildren(...d.approach.refs[i].links.map(link)));
+  all(".docnav a").forEach(a => { a.dataset.pqcSection = a.hash.slice(1); });
+
+  const table = region("matrix"), dialog = region("compare"), axes = d.axes;
+  const button = (label, action) => {
+    const b = el("button", { type: "button", class: "chip" }, label);
+    b.onclick = action;
+    return b;
+  };
+  const chips = ["", ...d.origins].map(group => button(group || "전체", () => app.set({ group })));
+  region("filter-group").append(...chips);
+  const filter = (key, title, opts) => el("select", { class: "chip", "data-pqc-filter": key, "aria-label": title },
+    el("option", { value: "" }, title + " 전체"),
+    ...Object.entries(opts).map(([id, label]) => el("option", { value: id }, label))
+  );
+  const bases = [...new Set(d.records.map(r => r.basis))];
+  region("filter-group").after(el("div", { class: "control-group" },
+    filter("role", "유형", d.groups),
+    filter("basis", "출처", Object.fromEntries(bases.map(b => [b, b])))
+  ));
+  const areaChips = axes.slice(0, -1).map(a => button(a.short, () => {
+    const { areas } = app.get();
+    app.set({ areas: areas.includes(a.id) ? areas.filter(x => x !== a.id) : [...areas, a.id] });
+  }));
+  region("filter-axis").append(...areaChips);
+  $("#tool-search").dataset.pqcFilter = "query";
+  all('[data-action="reset"]').forEach(b => {
+    b.onclick = () => { app.reset(); app.set({ tech: true }); };
+  });
+
+  const heading = (name, span = 1) => el("th", { scope: span === 1 ? "col" : "colgroup", colspan: span }, name);
+  const headers = axes.map(a => heading(a.tech));
+  table.append(
+    el("colgroup", {}, el("col", { class: "c-tool" }), el("col", { class: "c-mode" }), ...axes.map(() => el("col", {}))),
+    el("thead", {},
+      el("tr", { class: "head-groups" }, heading("제품 정보", 2), heading("확인 영역", 5), heading("인증서"), heading("결과와 활용", 2)),
+      el("tr", { class: "head-cols" }, heading("도구와 대표 용도"), heading("이용 방식·라이선스"), ...headers)
+    )
+  );
+  const level = { "●": "yes", "○": "partial", "-": "none" };
+  const rows = [], bodies = [];
+  for (const [role, title] of Object.entries(d.groups)) {
+    const count = el("small", {});
+    const body = el("tbody", { "data-role": role },
+      el("tr", { class: "role-row" }, el("th", { scope: "rowgroup", colspan: 10 }, role + ". " + title, count))
+    );
+    bodies.push({ role, count, body });
+    table.append(body);
+    for (const r of d.records.filter(t => t.role === role)) {
+      const no = r.no, id = "detail-" + no;
+      const pick = el("input", { type: "checkbox", value: no, "aria-label": r.name + " 비교 선택" });
+      pick.onchange = () => app.toggleSelect(no);
+      const open = el("button", { type: "button", class: "tool-open", "aria-controls": id },
+        el("span", { class: "tool-name" }, no + " " + r.name),
+        el("span", { class: "tool-use" }, r.group + " · " + r.use + " · ",
+          el("span", { class: "tool-basis", "data-basis": r.basis.startsWith("업체") ? "vendor" : "docs" }, r.basis),
+          r.badge ? " · " + r.badge : ""
+        )
+      );
+      open.onclick = () => app.toggleDetail(no);
+      const cellLabel = x => el("span", { class: "cell-label", "aria-hidden": "true" }, x);
+      const cells = r.f.map((c, i) => el("td", { "data-level": level[c.mark], class: [0, 5, 6].includes(i) ? "edge" : "" },
+        cellLabel(axes[i].tech),
+        el("span", { class: "cap", "data-level": level[c.mark] },
+          el("i", { class: "mark", "data-level": level[c.mark] }),
+          el("span", { class: "sr" }, d.marks[c.mark] + " "),
+          el("span", { class: "t-tech" }, c.tech)
+        )
+      ));
+      const missing = axes.filter((a, i) => r.f[i].mark === "-").map(a => a.short);
+      const tr = el("tr", { class: "tool", "data-no": no },
+        el("th", { scope: "row" },
+          el("div", { class: "tool-cell" }, el("label", { class: "tool-pick" }, pick), open),
+          missing.length ? el("p", { class: "cap-rest no-print" }, "비대상 또는 미확인 · " + missing.join(", ")) : null
+        ),
+        el("td", {}, cellLabel("이용 방식"), el("span", {}, r.mode + " ", el("span", { class: "tool-license" }, r.license))),
+        ...cells
+      );
+      const field = (label, value, cls = "") => el("div", { class: cls }, el("dt", {}, label), el("dd", {}, value));
+      const detail = el("tr", { id, class: "detail-row" },
+        el("td", { colspan: 10 }, el("dl", { class: "detail" },
+          field("넣는 자료", r.input, "half"),
+          field("나오는 결과", r.output, "half"),
+          field("강점", r.pros),
+          field("한계", r.limits),
+          field("이용 조건", r.care),
+          field("공개 근거", el("span", { class: "refs" }, ...r.refs.map(link)), "full")
+        ))
+      );
+      body.append(tr, detail);
+      rows.push({ no, tr, detail, pick, open });
+    }
+  }
+
+  $('[data-action="clear-picks"]').onclick = app.clearSelection;
+  const compare = $('[data-action="compare"]');
+  compare.onclick = () => app.compare();
+  $('[data-action="close-compare"]').onclick = () => app.compare(false);
+  dialog.onclose = () => { if (!dialog.open) app.compare(false); };
+  dialog.onclick = e => { if (e.target === dialog) app.compare(false); };
+
+  function render(v) {
+    region("matrix-section").dataset.terms = "tech";
+    headers.forEach((h, i) => { h.textContent = axes[i].tech; });
+    chips.forEach((b, i) => b.setAttribute("aria-pressed", (d.origins[i - 1] || "") === v.group));
+    areaChips.forEach((b, i) => b.setAttribute("aria-pressed", v.areas.includes(axes[i].id)));
+    const visible = new Set(v.visible.map(r => r.no));
+    for (const { no, tr, detail, pick, open } of rows) {
+      tr.hidden = !visible.has(no);
+      detail.hidden = tr.hidden || !v.expanded.includes(no);
+      tr.toggleAttribute("data-open", !detail.hidden);
+      open.setAttribute("aria-expanded", !detail.hidden);
+      pick.checked = v.selected.includes(no);
+      pick.disabled = !pick.checked && v.selected.length === 2;
+    }
+    bodies.forEach(({ role, body, count }) => {
+      body.hidden = !v.counts[role];
+      count.textContent = v.counts[role] + "종";
+    });
+    table.hidden = visible.size === 0;
+    region("empty").hidden = !table.hidden;
+    region("match-count").textContent = d.records.length + "종 중 " + visible.size + "종";
+    $(".tablekey [data-action=reset]").hidden = !(v.query || v.group || v.basis || v.role || v.areas.length);
+    region("tray").hidden = !v.pair.length;
+    region("tray-text").textContent = v.pair.map(r => r.name).join(" · ") + (v.pair.length === 1 ? " 선택됨. 한 개 더 선택하세요." : "");
+    compare.disabled = v.pair.length !== 2;
+    if (v.comparing) {
+      region("compare-body").replaceChildren(el("table", { class: "pair" },
+        el("colgroup", {}, el("col", {}), el("col", {}), el("col", {})),
+        el("thead", {}, el("tr", {}, heading("비교 항목"), ...v.pair.map(r => heading(r.name)))),
+        el("tbody", {}, ...v.rows.map(row => el("tr", row.values[0] !== row.values[1] ? { "data-differs": "" } : {},
+          el("th", { scope: "row" }, row.label), ...row.values.map(x => el("td", {}, x)))))
+      ));
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }
+  app.set({ tech: true });
+  app.subscribe(render);
+  app.bind(document);
+})();
+</script>
+</body>
+</html>
